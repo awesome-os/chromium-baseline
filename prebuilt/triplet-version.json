@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "repo": "awesome-os/chromium-baseline",
+  "triplet": "0.0.0-tc24fa7cd.9358030c.1f1aeccb.0",
+  "legacyTag": "v11-chromium-baseline-latest",
+  "commit": "88198d2aba7f7f7a2c731a6386e57d505c67f3d2"
+}
