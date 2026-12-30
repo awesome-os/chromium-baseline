@@ -373,6 +373,7 @@ EOF
     if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
       mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
       (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript >/dev/null 2>&1 || true)
+      cp -a /tmp/ts-npm/node_modules/typescript/lib/. /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/
       ln -sf /tmp/ts-npm/node_modules/.bin/tsc /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
       echo "LINKED_TYPESCRIPT_TSC=ok"
     fi
