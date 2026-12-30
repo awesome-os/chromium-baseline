@@ -213,13 +213,14 @@ checkout_linux_sysroot = false
 EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/rust-toolchain
+    mkdir -p /tmp/ch-src/third_party/rust-toolchain /tmp/ch-src/third_party/cpython3/host/bin
     echo "rustc 1.80.0-disabled (000000000)" > /tmp/ch-src/third_party/rust-toolchain/VERSION
+    ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=false"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
-    gn gen out/atomic --args="${ARGS} ${EXTRA}"
+    gn gen out/atomic --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
     ninja -C out/atomic "$NINJA_TARGET"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
