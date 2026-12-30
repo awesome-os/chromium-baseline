@@ -214,8 +214,9 @@ generate_location_tags = false
 EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/rust-toolchain /tmp/ch-src/third_party/cpython3/host/bin
+    mkdir -p /tmp/ch-src/third_party/rust-toolchain /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation
     echo "rustc 1.80.0-disabled (000000000)" > /tmp/ch-src/third_party/rust-toolchain/VERSION
+    echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=false"
