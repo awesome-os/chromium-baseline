@@ -41,140 +41,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-
       - name: Run stage-manifest & deps-parser DAG unit tests
         run: node --test components/content-atomic/stage-manifest.test.mts components/content-atomic/deps-parser.test.mts
-
       - name: Emit resumable GitHub Releases shard plan
-        env:
-          TARGET_OS: ${{ inputs.target_os }}
-          STAGE: ${{ inputs.stage }}
-          SHARD: ${{ inputs.shard }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          MILESTONE_INPUT: ${{ inputs.milestone }}
-        run: |
-          node --input-type=module -e '
-            import fs from "node:fs";
-            import crypto from "node:crypto";
-            import { planResumableShards } from "./components/content-atomic/stage-manifest.mts";
-            const gn = fs.readFileSync("components/content-atomic/atomic-content.gn", "utf8");
-            const cfg = JSON.parse(fs.readFileSync("components/content-atomic/stage-shards.json", "utf8"));
-            const lock = JSON.parse(fs.readFileSync("upstream/UPSTREAM-LOCK.json", "utf8"));
-            const gnSha256 = crypto.createHash("sha256").update(gn).digest("hex");
-            const milestone = process.env.MILESTONE_INPUT || lock.chromiumBaseline?.milestone || "unknown";
-            const plan = planResumableShards(cfg, {
-              milestone,
-              gnSha256,
-              onlyShard: process.env.SHARD || null,
-            });
-            console.log(JSON.stringify({
-              schema: "awesome-os/atomic-content-build-plan/v2",
-              storage: "github-releases",
-              targetOs: process.env.TARGET_OS,
-              stage: process.env.STAGE,
-              dryRun: process.env.DRY_RUN === "true",
-              milestone,
-              gnSha256,
-              isNativeBrowserBuilt: false,
-              ...plan,
-            }, null, 2));
-          '
+        run: bash components/content-atomic/stage-runner.sh plan "${{ inputs.milestone }}" "${{ inputs.dry_run }}" "${{ inputs.shard }}" "${{ inputs.target_os }}"
 
-  stage1-src:
-    if: inputs.stage == 'stage1-src' && !inputs.dry_run
+  run-stage:
+    if: inputs.stage != 'plan' && !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Free unused runner SDKs for sparse Chromium checkout
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          df -h /
-      - name: Resolve milestone and check idempotent GitHub Release cache
-        id: meta
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MILESTONE_INPUT: ${{ inputs.milestone }}
-        run: |
-          MILESTONE="${MILESTONE_INPUT:-$(node -e "const l=require('./alignment/chromium-baseline-lock.json'); console.log(l.chromiumBaseline.milestone);")}"
-          SAFE_M="$(printf '%s' "$MILESTONE" | tr -c 'a-zA-Z0-9._-' '_')"
-          TAG="atomic-src-${SAFE_M}"
-          echo "milestone=${MILESTONE}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          if gh release view "$TAG" >/dev/null 2>&1 && gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx 'SHA512SUMS.txt'; then
-            echo "cached=true" >> "$GITHUB_OUTPUT"
-            echo "Already cached in GitHub Release ${TAG} — skipping fetch."
-          else
-            echo "cached=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Sparse --depth=1 --no-history Chromium checkout
-        if: steps.meta.outputs.cached != 'true'
-        run: |
-          M="${{ steps.meta.outputs.milestone }}"
-          mkdir -p /tmp/chromium-src
-          git -C /tmp/chromium-src init
-          git -C /tmp/chromium-src remote add origin https://github.com/chromium/chromium.git
-          git -C /tmp/chromium-src config core.sparseCheckout true
-          git -C /tmp/chromium-src sparse-checkout set --no-cone --stdin < components/content-atomic/sparse-checkout.txt
-          git -C /tmp/chromium-src fetch --depth=1 --filter=blob:none origin "refs/tags/${M}:refs/tags/${M}"
-          git -C /tmp/chromium-src checkout --detach "refs/tags/${M}"
-          du -sh /tmp/chromium-src
-      - name: Compress, split into <= 1.8 GiB chunks, and hash (SHA-512)
-        if: steps.meta.outputs.cached != 'true'
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          mkdir -p /tmp/out
-          tar -C /tmp/chromium-src --exclude=.git -cf - . \
-            | zstd -T0 -3 \
-            | split -b 1800M - "/tmp/out/${TAG}.tar.zst.part-"
-          (cd /tmp/out && sha512sum "${TAG}.tar.zst.part-"* > SHA512SUMS.txt)
-          ls -lh /tmp/out/
-          rm -rf /tmp/chromium-src
-      - name: Publish Stage 1 source chunks to GitHub Release
-        if: steps.meta.outputs.cached != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Atomic Content Source Snapshot (${TAG})" \
-              --notes "Sparse --depth=1 --filter=blob:none Chromium source snapshot chunked at <= 1.8 GiB for resumable Stage 2 TU builds."
-          fi
-          gh release upload "$TAG" /tmp/out/* --clobber
-
-  stage1b-deps:
-    if: inputs.stage == 'stage1b-deps' && !inputs.dry_run
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - name: Extract real src/DEPS from Stage 1 snapshot and emit atomic-deps-manifest.json
+      - name: Execute ${{ inputs.stage }}
         env:
           GH_TOKEN: ${{ github.token }}
-          MILESTONE_INPUT: ${{ inputs.milestone }}
-        run: |
-          MILESTONE="${MILESTONE_INPUT:-$(node -e "const l=require('./alignment/chromium-baseline-lock.json'); console.log(l.chromiumBaseline.milestone);")}"
-          SAFE_M="$(printf '%s' "$MILESTONE" | tr -c 'a-zA-Z0-9._-' '_')"
-          TAG="atomic-src-${SAFE_M}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            TAG="atomic-src-${SAFE_M}_"
-          fi
-          mkdir -p /tmp/src-in /tmp/deps-out
-          gh release download "$TAG" --pattern '*.tar.zst.part-*' --dir /tmp/src-in
-          gh release download "$TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/src-in
-          (cd /tmp/src-in && sha512sum -c SHA512SUMS.txt)
-          cat /tmp/src-in/"${TAG}".tar.zst.part-* | zstd -dc | tar -xOf - ./DEPS > /tmp/deps-out/DEPS
-          rm -rf /tmp/src-in
-          node --input-type=module -e '
-            import fs from "node:fs";
-            import { parseChromiumDeps } from "./components/content-atomic/deps-parser.mts";
-            const raw = fs.readFileSync("/tmp/deps-out/DEPS", "utf8");
-            const manifest = parseChromiumDeps(raw, process.env.MILESTONE_INPUT || "160.0.8187.0");
-            fs.writeFileSync("/tmp/deps-out/atomic-deps-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
-            console.log(JSON.stringify({ totalParsed: manifest.totalParsed, keptCount: manifest.keptCount, skippedCount: manifest.skippedCount }, null, 2));
-          '
-          (cd /tmp/deps-out && sha512sum atomic-deps-manifest.json > DEPS-MANIFEST.sha512)
-          gh release upload "$TAG" /tmp/deps-out/atomic-deps-manifest.json /tmp/deps-out/DEPS-MANIFEST.sha512 --clobber
+        run: bash components/content-atomic/stage-runner.sh "${{ inputs.stage }}" "${{ inputs.milestone }}" "${{ inputs.dry_run }}" "${{ inputs.shard }}" "${{ inputs.target_os }}"
