@@ -227,7 +227,7 @@ EOF
     EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=false"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
-    gn gen out/atomic --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
+    gn gen out/atomic --root-target="${NINJA_TARGET}" --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
     ninja -C out/atomic "$NINJA_TARGET"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
