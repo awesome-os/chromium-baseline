@@ -369,6 +369,17 @@ EOF
     chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
 
+    # Install the 5 npm packages required by proto_library.gni generate_typescript inputs
+    if [ ! -f /tmp/ch-src/third_party/node/node_modules/ts-proto/protoc-gen-ts_proto ]; then
+      mkdir -p /tmp/ch-src/third_party/node/node_modules /tmp/buf-npm
+      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf case-anything ts-poet ts-proto-descriptors ts-proto >/dev/null 2>&1 || true)
+      if [ -d /tmp/buf-npm/node_modules ]; then
+        cp -a /tmp/buf-npm/node_modules/. /tmp/ch-src/third_party/node/node_modules/
+        echo "INSTALLED_TS_PROTO_DEPS=ok"
+      fi
+      rm -rf /tmp/buf-npm
+    fi
+
     # Populate gpu/webgpu/DAWN_VERSION from pinned dawn_revision in DEPS
     if [ ! -f /tmp/ch-src/gpu/webgpu/DAWN_VERSION ]; then
       DAWN_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'dawn_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '0'*40)" 2>/dev/null || echo '0000000000000000000000000000000000000000')"
@@ -417,7 +428,7 @@ EOF
       fi
     done
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false use_kerberos=false enable_js_protobuf=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
+    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false use_kerberos=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     python3 - "$NINJA_TARGET" "${ARGS} ${EXTRA}" "$(command -v python3)" <<'PYEOF'
