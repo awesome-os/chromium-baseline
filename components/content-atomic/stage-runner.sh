@@ -324,6 +324,24 @@ EOF
     cat > /tmp/ch-src/net/data/ssl/chrome_root_store/chrome-ev-roots-inc.cc <<'EOF'
 constexpr std::array<EVMetadata, 0> kEvRootCaMetadata{};
 EOF
+    cat > /tmp/ch-src/net/data/ssl/chrome_root_store/chrome-root-store-inc.cc <<'EOF'
+constexpr std::array<ChromeRootCertInfo, 0> kChromeRootCertList{};
+constexpr std::array<base::span<const uint8_t>, 0> kEutlRootCertList{};
+constexpr int64_t kRootStoreVersion = 0;
+EOF
+    cat > /tmp/ch-src/net/data/ssl/chrome_root_store/signer-set-inc.cc <<'EOF'
+constexpr int64_t kSignerSetCompiledTimestampSeconds = 0;
+constexpr std::array<uint8_t, 0> kSignerSetProto{};
+struct EmptySignerKeyMap {
+  struct Entry {
+    base::span<const uint8_t> first;
+    base::span<const uint8_t> second;
+  };
+  constexpr const Entry* find(base::span<const uint8_t>) const { return nullptr; }
+  constexpr const Entry* end() const { return nullptr; }
+};
+constexpr EmptySignerKeyMap kSignerKeys{};
+EOF
     printf 'group("vulkan_headers_no_defines") {}\nconfig("vulkan_headers_config") {}\nsource_set("vulkan_headers") {}\n' > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn
     printf 'group("vulkan_validation_layers") {}\n' > /tmp/ch-src/third_party/vulkan-validation-layers/src/BUILD.gn
     printf 'group("VkICD_mock_icd") {}\ngroup("vulkan_tools") {}\n' > /tmp/ch-src/third_party/vulkan-tools/src/BUILD.gn
