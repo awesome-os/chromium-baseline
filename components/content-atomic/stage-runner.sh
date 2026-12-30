@@ -346,6 +346,24 @@ EOF
     mkdir -p /tmp/ch-src/buildtools/third_party/mold/cipd /tmp/ch-src/buildtools/linux64-format
     ln -sf "$(command -v ld.lld || command -v lld || command -v ld)" /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
+
+    # Fetch pinned Chromium 160.0.8187.0 LLVM libc++/libc++abi/libunwind/llvm-libc sources
+    for pair in \
+      "third_party/libc++/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx.git|1d12812aca7d55c276bcf35c1d94707493a17588" \
+      "third_party/libc++abi/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi.git|53d9d9a264e0f2526e6dd8f2eba3a0d6cb2c3d2f" \
+      "third_party/libunwind/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libunwind.git|9e44ea2ff4f53a60c2a3d2b6f511d7bab9ab12f0" \
+      "third_party/llvm-libc/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git|4c5b14098904138a9af36e20599c7acc623df658"
+    do
+      IFS='|' read -r rel url sha <<< "$pair"
+      if [ ! -d "/tmp/ch-src/${rel}/src" ]; then
+        mkdir -p "/tmp/ch-src/${rel}"
+        git -C "/tmp/ch-src/${rel}" init -q
+        git -C "/tmp/ch-src/${rel}" remote add origin "$url"
+        git -C "/tmp/ch-src/${rel}" fetch --depth=1 origin "$sha"
+        git -C "/tmp/ch-src/${rel}" checkout -q --detach FETCH_HEAD
+        echo "FETCHED_PINNED ${rel}@${sha:0:8}"
+      fi
+    done
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
