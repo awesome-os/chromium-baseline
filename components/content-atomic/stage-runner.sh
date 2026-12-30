@@ -220,11 +220,13 @@ EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
     mkdir -p /tmp/ch-src/third_party/rust-toolchain /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation
-    echo "rustc 1.80.0-disabled (000000000)" > /tmp/ch-src/third_party/rust-toolchain/VERSION
+    RUST_SYSROOT="$(rustc --print sysroot 2>/dev/null || echo /usr)"
+    RUSTC_VER="$(rustc --version 2>/dev/null || echo 'rustc 1.85.0 (000000000)')"
+    echo "${RUSTC_VER}" > /tmp/ch-src/third_party/rust-toolchain/VERSION
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=false"
+    EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=true rust_sysroot_absolute=\"${RUST_SYSROOT}\" rustc_version=\"${RUSTC_VER}\""
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     gn gen out/atomic --root-target="${NINJA_TARGET}" --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
