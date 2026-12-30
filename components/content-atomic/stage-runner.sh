@@ -210,6 +210,7 @@ checkout_rust = false
 checkout_pgo_profiles = false
 checkout_telemetry_dependencies = false
 checkout_linux_sysroot = false
+generate_location_tags = false
 EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
