@@ -344,7 +344,8 @@ EOF
     printf '\nif (!enable_pdf) { group("pdf_watermark_overlayer") {} }\n' >> /tmp/ch-src/pdf/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     mkdir -p /tmp/ch-src/buildtools/third_party/mold/cipd /tmp/ch-src/buildtools/linux64-format
-    ln -sf "$(command -v ld.lld || command -v lld || command -v ld)" /tmp/ch-src/buildtools/third_party/mold/cipd/mold
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v ld.lld || echo /tmp/ch-src/third_party/llvm-build/Release+Asserts/bin/ld.lld)" > /tmp/ch-src/buildtools/third_party/mold/cipd/mold
+    chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
 
     # Fetch pinned Chromium 160.0.8187.0 LLVM libc++/libc++abi/libunwind/llvm-libc sources
