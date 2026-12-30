@@ -107,14 +107,14 @@ case "$STAGE" in
       ).slice(0, limit);
       for (const r of rows) console.log([r.path, r.repoUrl, r.sha, r.assetName].join("\t"));
     ' "$SHARD" > /tmp/deps-meta/queue.tsv
+    export GIT_LFS_SKIP_SMUDGE=1
     echo "Queued $(wc -l < /tmp/deps-meta/queue.tsv) public core deps for mirroring into ${DEPS_TAG}."
     while IFS=$'\t' read -r DPATH DURL DSHA DASSET; do
       [ -n "${DPATH:-}" ] || continue
       echo "Mirroring ${DPATH}@${DSHA:0:8} -> ${DASSET}"
       WORK="/tmp/dep-work"
       rm -rf "$WORK" && mkdir -p "$WORK"
-      if git -C "$WORK" init -q && git -C "$WORK" remote add origin "$DURL" && git -C "$WORK" fetch --depth=1 origin "$DSHA" >/dev/null 2>&1; then
-        git -C "$WORK" checkout -q --detach FETCH_HEAD
+      if git -C "$WORK" init -q && git -C "$WORK" remote add origin "$DURL" && git -C "$WORK" fetch --depth=1 origin "$DSHA" >/dev/null 2>&1 && git -C "$WORK" checkout -q --detach FETCH_HEAD; then
         tar -C "$WORK" --exclude=.git -cf - . | zstd -T0 -3 -o "/tmp/deps-cache/${DASSET}"
         SIZE_B="$(stat -c%s "/tmp/deps-cache/${DASSET}")"
         if [ "$SIZE_B" -le 1887436800 ]; then
