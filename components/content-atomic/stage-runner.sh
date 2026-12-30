@@ -522,9 +522,10 @@ PYEOF
     # 5. Pack & upload compiled TU objects to GitHub Release
     find out/atomic/obj -name '*.o' -print0 | tar --null -T - -cf - | zstd -T0 -3 -o "/tmp/tu-out/${TU_ASSET}"
     (cd /tmp/tu-out && sha512sum "$TU_ASSET" > SHA512SUMS.txt)
-    gh release create "$TU_TAG" --title "Atomic Content TU Shards (${TU_TAG})" \
+    GH_REPO="${GITHUB_REPOSITORY:-awesome-os/chromium-baseline}"
+    gh release create "$TU_TAG" --repo "$GH_REPO" --title "Atomic Content TU Shards (${TU_TAG})" \
       --notes "Compiled Ninja .o shards for atomic content layer." || true
-    gh release upload "$TU_TAG" "/tmp/tu-out/${TU_ASSET}" /tmp/tu-out/SHA512SUMS.txt --clobber
+    gh release upload "$TU_TAG" --repo "$GH_REPO" "/tmp/tu-out/${TU_ASSET}" /tmp/tu-out/SHA512SUMS.txt --clobber
     ;;
 
   stage3-link|stage4-link)
