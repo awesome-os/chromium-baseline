@@ -7,8 +7,16 @@ on:
         description: 'Target OS (linux-x64 | win-x64 | macos-arm64)'
         required: true
         default: 'linux-x64'
+      stage:
+        description: 'Stage to run (plan | stage1-src | stage2-tu | stage4-link)'
+        required: true
+        default: 'plan'
+      shard:
+        description: 'Optional single shard id (e.g. blink-core-03) for fast retry/debug'
+        required: false
+        default: ''
       dry_run:
-        description: 'Dry run (validate GN profile & sparse-checkout only)'
+        description: 'Dry run (validate DAG & emit resumable GitHub Releases plan only)'
         required: true
         type: boolean
         default: true
@@ -34,32 +42,40 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Validate atomic-content recipe & emit build plan
+      - name: Run stage-manifest DAG unit tests
+        run: node --test components/content-atomic/stage-manifest.test.mts
+
+      - name: Emit resumable GitHub Releases shard plan
         env:
           TARGET_OS: ${{ inputs.target_os }}
+          STAGE: ${{ inputs.stage }}
+          SHARD: ${{ inputs.shard }}
           DRY_RUN: ${{ inputs.dry_run }}
           MILESTONE_INPUT: ${{ inputs.milestone }}
         run: |
-          node -e '
-            const fs = require("node:fs");
-            const crypto = require("node:crypto");
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import crypto from "node:crypto";
+            import { planResumableShards } from "./components/content-atomic/stage-manifest.mts";
             const gn = fs.readFileSync("components/content-atomic/atomic-content.gn", "utf8");
-            const sparse = fs.readFileSync("components/content-atomic/sparse-checkout.txt", "utf8");
+            const cfg = JSON.parse(fs.readFileSync("components/content-atomic/stage-shards.json", "utf8"));
             const lock = JSON.parse(fs.readFileSync("upstream/UPSTREAM-LOCK.json", "utf8"));
             const gnSha256 = crypto.createHash("sha256").update(gn).digest("hex");
-            const sparseSha256 = crypto.createHash("sha256").update(sparse).digest("hex");
-            const milestone = process.env.MILESTONE_INPUT || lock.chromium?.version || lock.milestone || "unknown";
-            const plan = {
-              schema: "awesome-os/atomic-content-build-plan/v1",
+            const milestone = process.env.MILESTONE_INPUT || lock.chromiumBaseline?.milestone || "unknown";
+            const plan = planResumableShards(cfg, {
+              milestone,
+              gnSha256,
+              onlyShard: process.env.SHARD || null,
+            });
+            console.log(JSON.stringify({
+              schema: "awesome-os/atomic-content-build-plan/v2",
+              storage: "github-releases",
               targetOs: process.env.TARGET_OS,
+              stage: process.env.STAGE,
               dryRun: process.env.DRY_RUN === "true",
               milestone,
-              gnProfile: "components/content-atomic/atomic-content.gn",
               gnSha256,
-              sparseCheckout: "components/content-atomic/sparse-checkout.txt",
-              sparseSha256,
-              cacheKey: `atomic-content-${process.env.TARGET_OS}-${gnSha256.slice(0, 12)}`,
               isNativeBrowserBuilt: false,
-            };
-            console.log(JSON.stringify(plan, null, 2));
+              ...plan,
+            }, null, 2));
           '
