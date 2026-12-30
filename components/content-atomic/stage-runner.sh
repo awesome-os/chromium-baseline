@@ -318,7 +318,7 @@ ALLOW_PREFIXES = (
     "android_webview/",
 )
 cmd = ["gn", "gen", "out/atomic", f"--root-target={target}", f"--script-executable={pyexe}", f"--args={gn_args}"]
-for attempt in range(1, 91):
+for attempt in range(1, 251):
     res = subprocess.run(cmd, text=True, capture_output=True)
     if res.returncode == 0:
         print(res.stdout)
