@@ -378,6 +378,17 @@ EOF
         echo "INSTALLED_TS_PROTO_DEPS=ok"
       fi
       rm -rf /tmp/buf-npm
+      # Ensure every exact node_modules path referenced in proto_library.gni exists
+      python3 -c '
+import os, re
+p = "/tmp/ch-src/third_party/protobuf/proto_library.gni"
+if os.path.exists(p):
+    for m in re.findall(r"\"//(third_party/node/node_modules/[^\"]+)\"", open(p).read()):
+        fp = os.path.join("/tmp/ch-src", m)
+        if not os.path.exists(fp):
+            os.makedirs(os.path.dirname(fp), exist_ok=True)
+            open(fp, "a").close()
+'
     fi
 
     # Populate gpu/webgpu/DAWN_VERSION from pinned dawn_revision in DEPS
