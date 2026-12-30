@@ -268,7 +268,7 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src/scripts/build/typescript /tmp/ch-src/third_party/chromium-bidi/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/glslang/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources /tmp/ch-src/ash/ambient/resources
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src/scripts/build/typescript /tmp/ch-src/third_party/chromium-bidi/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/glslang/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources /tmp/ch-src/ash/ambient/resources /tmp/ch-src/chrome/test
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
     printf 'group("telemetry_chrome_test_support") {}\ngroup("telemetry_chrome_test") {}\ngroup("catapult") {}\n' > /tmp/ch-src/third_party/catapult/BUILD.gn
@@ -292,6 +292,7 @@ EOF
     echo 'group("puffin_patch_test_files") {}' > /tmp/ch-src/components/test/data/update_client/puffin_patch_test/BUILD.gn
     echo 'group("resources_grit") {}' > /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources/BUILD.gn
     printf 'include_ambient_animation_files = false\ninclude_lottie_files = false\nambient_resources_dir = ""\n' > /tmp/ch-src/ash/ambient/resources/resources.gni
+    echo 'include_js_tests = false' > /tmp/ch-src/chrome/test/include_js_tests.gni
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true"
@@ -313,7 +314,7 @@ ALLOW_PREFIXES = (
     "android_webview/",
 )
 cmd = ["gn", "gen", "out/atomic", f"--root-target={target}", f"--script-executable={pyexe}", f"--args={gn_args}"]
-for attempt in range(1, 25):
+for attempt in range(1, 61):
     res = subprocess.run(cmd, text=True, capture_output=True)
     if res.returncode == 0:
         print(res.stdout)
