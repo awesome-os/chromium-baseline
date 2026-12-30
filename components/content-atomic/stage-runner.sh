@@ -343,8 +343,9 @@ EOF
     printf '\nif (!enable_pdf) { group("test_support") {} }\n' >> /tmp/ch-src/chrome/browser/printing/BUILD.gn
     printf '\nif (!enable_pdf) { group("pdf_watermark_overlayer") {} }\n' >> /tmp/ch-src/pdf/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
-    mkdir -p /tmp/ch-src/buildtools/third_party/mold/cipd
+    mkdir -p /tmp/ch-src/buildtools/third_party/mold/cipd /tmp/ch-src/buildtools/linux64-format
     ln -sf "$(command -v ld.lld || command -v lld || command -v ld)" /tmp/ch-src/buildtools/third_party/mold/cipd/mold
+    ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
