@@ -268,7 +268,7 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
     echo 'group("reserved_infos") {}' > /tmp/ch-src/third_party/catapult/tracing/tracing/BUILD.gn
@@ -278,6 +278,7 @@ EOF
     printf 'config("vulkan_headers_config") {}\nsource_set("vulkan_headers") {}\ngroup("vulkan_headers_no_defines") {}\n' > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn
     printf 'group("libvulkan") {}\ngroup("vulkan_loader") {}\n' > /tmp/ch-src/third_party/vulkan-loader/src/BUILD.gn
     printf 'group("vulkan_validation_layers") {}\n' > /tmp/ch-src/third_party/vulkan-validation-layers/src/BUILD.gn
+    printf 'group("VkICD_mock_icd") {}\ngroup("vulkan_tools") {}\n' > /tmp/ch-src/third_party/vulkan-tools/src/BUILD.gn
     printf 'source_set("vulkan_layer_settings") {}\n' > /tmp/ch-src/third_party/vulkan-utility-libraries/src/BUILD.gn
     printf 'source_set("spv_headers") {}\n' > /tmp/ch-src/third_party/spirv-headers/src/BUILD.gn
     printf 'group("spvtools") {}\ngroup("spvtools_opt") {}\ngroup("spvtools_val") {}\n' > /tmp/ch-src/third_party/spirv-tools/src/BUILD.gn
