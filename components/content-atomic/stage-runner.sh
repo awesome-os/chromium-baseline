@@ -369,6 +369,14 @@ EOF
     chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
 
+    # Populate gpu/webgpu/DAWN_VERSION from pinned dawn_revision in DEPS
+    if [ ! -f /tmp/ch-src/gpu/webgpu/DAWN_VERSION ]; then
+      DAWN_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'dawn_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '0'*40)" 2>/dev/null || echo '0000000000000000000000000000000000000000')"
+      mkdir -p /tmp/ch-src/gpu/webgpu
+      printf '%s\n' "$DAWN_SHA" > /tmp/ch-src/gpu/webgpu/DAWN_VERSION
+      echo "WROTE_DAWN_VERSION=$DAWN_SHA"
+    fi
+
     # Fetch pinned catapult/third_party/typ (needed by tools/grit/grit.pyz for //net and beyond)
     if [ ! -f /tmp/ch-src/third_party/catapult/third_party/typ/typ/__init__.py ]; then
       CAT_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'catapult_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '')" 2>/dev/null || true)"
