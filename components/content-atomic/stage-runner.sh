@@ -348,6 +348,27 @@ EOF
     chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
 
+    # Fetch pinned catapult/third_party/typ (needed by tools/grit/grit.pyz for //net and beyond)
+    if [ ! -f /tmp/ch-src/third_party/catapult/third_party/typ/typ/__init__.py ]; then
+      CAT_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'catapult_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '')" 2>/dev/null || true)"
+      if [ -n "$CAT_SHA" ]; then
+        echo "FETCH_CATAPULT_TYP=$CAT_SHA"
+        rm -rf /tmp/cat-typ
+        mkdir -p /tmp/cat-typ
+        git -C /tmp/cat-typ init -q
+        git -C /tmp/cat-typ remote add origin https://chromium.googlesource.com/catapult.git
+        git -C /tmp/cat-typ sparse-checkout init --cone
+        git -C /tmp/cat-typ sparse-checkout set third_party/typ/typ
+        git -C /tmp/cat-typ fetch --depth 1 --filter=blob:none -q origin "$CAT_SHA"
+        git -C /tmp/cat-typ checkout -q FETCH_HEAD
+        mkdir -p /tmp/ch-src/third_party/catapult/third_party/typ
+        cp -a /tmp/cat-typ/third_party/typ/typ /tmp/ch-src/third_party/catapult/third_party/typ/
+        rm -rf /tmp/cat-typ
+      else
+        echo "WARNING: catapult_revision not found in DEPS" >&2
+      fi
+    fi
+
     # Fetch pinned Chromium 160.0.8187.0 LLVM libc++/libc++abi/libunwind/llvm-libc sources
     for pair in \
       "third_party/libc++/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx.git|1d12812aca7d55c276bcf35c1d94707493a17588" \
