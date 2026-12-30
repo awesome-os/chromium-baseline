@@ -369,6 +369,17 @@ EOF
     chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
 
+    # Install @bufbuild/protobuf if missing (listed as input by proto_library targets like client_variations)
+    if [ ! -f /tmp/ch-src/third_party/node/node_modules/@bufbuild/protobuf/dist/cjs/create.js ]; then
+      mkdir -p /tmp/ch-src/third_party/node/node_modules /tmp/buf-npm
+      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf >/dev/null 2>&1 || true)
+      if [ -d /tmp/buf-npm/node_modules/@bufbuild ]; then
+        cp -a /tmp/buf-npm/node_modules/@bufbuild /tmp/ch-src/third_party/node/node_modules/
+        echo "INSTALLED_BUFBUILD_PROTOBUF=ok"
+      fi
+      rm -rf /tmp/buf-npm
+    fi
+
     # Populate gpu/webgpu/DAWN_VERSION from pinned dawn_revision in DEPS
     if [ ! -f /tmp/ch-src/gpu/webgpu/DAWN_VERSION ]; then
       DAWN_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'dawn_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '0'*40)" 2>/dev/null || echo '0000000000000000000000000000000000000000')"
