@@ -99,10 +99,10 @@ case "$STAGE" in
       const m = JSON.parse(fs.readFileSync("/tmp/deps-meta/atomic-deps-manifest.json", "utf8"));
       const existing = new Set((process.env.EXISTING || "").split(/\r?\n/).filter(Boolean));
       const only = process.argv[1] || "";
-      const limit = Number(process.env.MAX_DEPS_PER_RUN || "20");
+      const limit = Number(process.env.MAX_DEPS_PER_RUN || "45");
       const rows = m.deps.filter(d =>
         !d.repoUrl.includes("chrome-internal.googlesource.com") &&
-        (only ? (d.path.includes(only) || d.category === only) : d.category !== "other") &&
+        (only === "all" ? true : (only ? (d.path.includes(only) || d.category === only) : d.category !== "other")) &&
         !existing.has(d.assetName)
       ).slice(0, limit);
       for (const r of rows) console.log([r.path, r.repoUrl, r.sha, r.assetName].join("\t"));
