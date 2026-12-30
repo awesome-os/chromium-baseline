@@ -27,5 +27,8 @@
     "GoogleUpdate"
   ],
   "maxParentTraversals": 4,
-  "scanSourceHttpIpc": false
+  "scanSourceHttpIpc": false,
+  "abiGoldenFiles": [
+    "alignment/chromium-baseline-lock.json"
+  ]
 }
