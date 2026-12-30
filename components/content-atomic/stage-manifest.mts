@@ -15,16 +15,37 @@ export interface AtomicStageShard {
   readonly timeoutMinutes: number;
 }
 
+export interface AtomicSigningContract {
+  readonly scheme: 'ed25519-sha512-v1';
+  readonly keyEnv: string;
+  readonly allowDevFallback: false;
+}
+
 export interface AtomicStageConfig {
   readonly schemaVersion: 1;
   readonly kind: 'awesome-os/atomic-content-stage-shards';
   readonly storage: 'github-releases';
+  readonly treeManifestSchema?: 'awesome-os.v11-tree.v1';
   readonly maxAssetBytes: number;
+  readonly warmCasMaxAssetBytes?: number;
   readonly chunkSizeFlag: string;
+  readonly signing?: AtomicSigningContract;
   readonly srcReleaseTagTemplate: string;
   readonly tuReleaseTagTemplate: string;
   readonly finalReleaseTagTemplate: string;
   readonly shards: readonly AtomicStageShard[];
+}
+
+export interface V11TreeHeader {
+  readonly schema: 'awesome-os.v11-tree.v1';
+  readonly abiMagic: '0x33564742';
+  readonly casLayout: 'v11';
+  readonly tuReleaseTag: string;
+  readonly warmCasMaxAssetBytes: number;
+  readonly signingScheme: 'ed25519-sha512-v1';
+  readonly allowDevFallback: false;
+  readonly assetCount: number;
+  readonly shardAssets: readonly string[];
 }
 
 export interface PlannedShard {
@@ -56,6 +77,22 @@ export function validateStageConfig(config: AtomicStageConfig): void {
   }
   if (!Number.isFinite(config.maxAssetBytes) || config.maxAssetBytes <= 0 || config.maxAssetBytes > GITHUB_RELEASE_SAFE_MAX_BYTES) {
     throw new Error(`maxAssetBytes must be in (0, ${GITHUB_RELEASE_SAFE_MAX_BYTES}], got ${config.maxAssetBytes}`);
+  }
+  if (config.warmCasMaxAssetBytes !== undefined) {
+    if (!Number.isFinite(config.warmCasMaxAssetBytes) || config.warmCasMaxAssetBytes <= 0 || config.warmCasMaxAssetBytes > config.maxAssetBytes) {
+      throw new Error(`warmCasMaxAssetBytes must be in (0, ${config.maxAssetBytes}], got ${config.warmCasMaxAssetBytes}`);
+    }
+  }
+  if (config.signing !== undefined) {
+    if (config.signing.scheme !== 'ed25519-sha512-v1') {
+      throw new Error(`Unsupported signing scheme: "${String(config.signing.scheme)}"`);
+    }
+    if ((config.signing.allowDevFallback as boolean) !== false) {
+      throw new Error('signing.allowDevFallback must be false (hardcoded dev seed fallback forbidden)');
+    }
+    if (!config.signing.keyEnv || !config.signing.keyEnv.trim()) {
+      throw new Error('signing.keyEnv must be non-empty');
+    }
   }
   if (!Array.isArray(config.shards) || config.shards.length === 0) {
     throw new Error('stage-shards.json must define at least one shard');
@@ -180,5 +217,40 @@ export function planResumableShards(
     waves: waves.filter((w) => w.length > 0),
     toBuild,
     skippedCached,
+  };
+}
+
+/**
+ * Fail-closed Ed25519 signing seed resolver. Never falls back to a public
+ * hardcoded dev seed (unlike legacy warm-global-cas dev helpers).
+ */
+export function resolveSigningSeedHex(envValue: string | undefined): string | null {
+  if (!envValue) return null;
+  const trimmed = envValue.trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(trimmed) ? trimmed : null;
+}
+
+/**
+ * Emits a `holo-v11` compatible `awesome-os.v11-tree.v1` header for an atomic
+ * content stage plan so `warm-global-cas.mts` can index shard assets cleanly.
+ */
+export function buildV11TreeHeader(
+  config: AtomicStageConfig,
+  plan: AtomicStagePlan,
+): V11TreeHeader {
+  validateStageConfig(config);
+  const shardAssets = plan.waves
+    .flatMap((w) => w.map((s) => s.assetName))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return {
+    schema: 'awesome-os.v11-tree.v1',
+    abiMagic: '0x33564742',
+    casLayout: 'v11',
+    tuReleaseTag: plan.tuReleaseTag,
+    warmCasMaxAssetBytes: config.warmCasMaxAssetBytes ?? 262_144_000,
+    signingScheme: 'ed25519-sha512-v1',
+    allowDevFallback: false,
+    assetCount: shardAssets.length,
+    shardAssets,
   };
 }

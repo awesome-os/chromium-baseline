@@ -2,8 +2,15 @@
   "schemaVersion": 1,
   "kind": "awesome-os/atomic-content-stage-shards",
   "storage": "github-releases",
+  "treeManifestSchema": "awesome-os.v11-tree.v1",
   "maxAssetBytes": 1887436800,
+  "warmCasMaxAssetBytes": 262144000,
   "chunkSizeFlag": "1800M",
+  "signing": {
+    "scheme": "ed25519-sha512-v1",
+    "keyEnv": "AWESOMEOS_ED25519_SEED_HEX",
+    "allowDevFallback": false
+  },
   "srcReleaseTagTemplate": "atomic-src-{milestone}",
   "tuReleaseTagTemplate": "atomic-tu-{gnSha8}-{milestone}",
   "finalReleaseTagTemplate": "atomic-content-{triplet}",

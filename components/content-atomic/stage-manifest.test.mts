@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  buildV11TreeHeader,
   formatShardAssetName,
   planResumableShards,
+  resolveSigningSeedHex,
   validateStageConfig,
   type AtomicStageConfig,
 } from './stage-manifest.mts';
@@ -58,4 +60,31 @@ test('validateStageConfig rejects cycles and dangling dependencies', () => {
       { id: 'a', stage: 2, ninjaTarget: '//a', dependsOn: ['missing'], timeoutMinutes: 10 },
     ],
   }), /dangling dependency/);
+
+  assert.throws(() => validateStageConfig({
+    ...config,
+    signing: {
+      scheme: 'ed25519-sha512-v1',
+      keyEnv: 'AWESOMEOS_ED25519_SEED_HEX',
+      allowDevFallback: true as unknown as false,
+    },
+  }), /allowDevFallback must be false/);
+});
+
+test('holo-v11 tree header and fail-closed Ed25519 seed resolver work cleanly', () => {
+  assert.equal(config.warmCasMaxAssetBytes, 262_144_000);
+  assert.equal(resolveSigningSeedHex(undefined), null);
+  assert.equal(resolveSigningSeedHex('not-hex'), null);
+  const validSeed = 'A'.repeat(64);
+  assert.equal(resolveSigningSeedHex(validSeed), 'a'.repeat(64));
+
+  const gnSha = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+  const plan = planResumableShards(config, { milestone: '160.0.8187.0', gnSha256: gnSha });
+  const header = buildV11TreeHeader(config, plan);
+  assert.equal(header.schema, 'awesome-os.v11-tree.v1');
+  assert.equal(header.abiMagic, '0x33564742');
+  assert.equal(header.casLayout, 'v11');
+  assert.equal(header.allowDevFallback, false);
+  assert.equal(header.warmCasMaxAssetBytes, 262_144_000);
+  assert.equal(header.assetCount, 12);
 });
