@@ -212,8 +212,9 @@ checkout_telemetry_dependencies = false
 checkout_linux_sysroot = false
 EOF
 
-    # 4. Run real gn gen with trimmed args (filter cc_wrapper when sccache is absent)
-    ARGS="$(grep -v 'cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
+    # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
+    ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
+    echo "GN_ARGS: ${ARGS} is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false"
     cd /tmp/ch-src
     gn gen out/atomic --args="${ARGS} is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false"
     ninja -C out/atomic "$NINJA_TARGET"
