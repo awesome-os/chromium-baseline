@@ -313,8 +313,16 @@ ALLOW_PREFIXES = (
     "tools/perf/",
     "third_party/catapult/",
     "third_party/devtools-frontend/",
+    "third_party/glslang/",
+    "third_party/spirv-tools/",
+    "third_party/vulkan-validation-layers/",
     "chrome/test/",
     "chrome/browser/resources/",
+    "chrome/browser/pdf/",
+    "chrome/browser/printing/",
+    "chrome/browser/captive_portal/",
+    "net/data/ssl/chrome_root_store/",
+    "pdf/",
     "ios/",
     "android_webview/",
 )
@@ -338,6 +346,29 @@ for attempt in range(1, 251):
                     f.write(f"{flag} = false\n")
                 print(f"[attempt {attempt}] GCLIENT_FLAG_FALSE {flag}")
                 continue
+    if "ERROR Unresolved dependencies." in combined:
+        needs = sorted(set(re.findall(r'needs //([^:(\s]+):([^(\s]+)\(', combined)))
+        added = 0
+        bad = []
+        for pdir, tgt in needs:
+            rel_gn = f"{pdir}/BUILD.gn"
+            if not (rel_gn.startswith(ALLOW_PREFIXES) or pdir.startswith(ALLOW_PREFIXES)):
+                bad.append(f"//{pdir}:{tgt}")
+                continue
+            full = os.path.join("/tmp/ch-src", rel_gn)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            txt = open(full).read() if os.path.exists(full) else ""
+            if f'"{tgt}"' not in txt:
+                with open(full, "a") as f:
+                    f.write(f'group("{tgt}") {{}}\n')
+                added += 1
+        if bad:
+            print(f"STOP (non-allowlisted unresolved deps): {bad}", file=sys.stderr)
+            print(combined, file=sys.stderr)
+            sys.exit(res.returncode)
+        if added > 0:
+            print(f"[attempt {attempt}] ALLOWLISTED_UNRESOLVED_STUBS added={added}")
+            continue
     m = re.search(r'Unable to load "/tmp/ch-src/([^"]+)"', combined)
     if not m:
         print(combined, file=sys.stderr)
