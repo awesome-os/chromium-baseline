@@ -134,11 +134,76 @@ case "$STAGE" in
     fi
     ;;
 
-  stage2-tu|stage3-link|stage4-link)
-    echo "Stage ${STAGE} requires gn + ninja + clang and synced ${DEPS_TAG} assets (currently planned in components/content-atomic/stage-shards.json; isNativeBrowserBuilt=false)."
-    command -v gn >/dev/null 2>&1 || echo "MISSING_TOOL: gn"
-    command -v ninja >/dev/null 2>&1 || echo "MISSING_TOOL: ninja"
-    command -v clang >/dev/null 2>&1 || echo "MISSING_TOOL: clang"
+  stage2-tu)
+    SHARD_ID="${SHARD:-mojo}"
+    GN_SHA8="$(sha256sum components/content-atomic/atomic-content.gn | cut -c1-8)"
+    TU_TAG="atomic-tu-${GN_SHA8}-${SAFE_M}"
+    TU_ASSET="tu-${SHARD_ID}-${GN_SHA8}-${SAFE_M}.tar.zst"
+    NINJA_TARGET="$(node --input-type=module -e '
+      import fs from "node:fs";
+      const cfg = JSON.parse(fs.readFileSync("components/content-atomic/stage-shards.json", "utf8"));
+      const s = cfg.shards.find(x => x.id === process.argv[1]);
+      if (!s) { console.error("Unknown shard:", process.argv[1]); process.exit(1); }
+      console.log(s.ninjaTarget);
+    ' "$SHARD_ID")"
+
+    if gh release view "$TU_TAG" >/dev/null 2>&1 && gh release view "$TU_TAG" --json assets --jq '.assets[].name' | grep -qx "$TU_ASSET"; then
+      echo "Already cached in ${TU_TAG}/${TU_ASSET} — skipping compile."
+      exit 0
+    fi
+
+    sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+    sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang lld unzip curl python3 zstd >/dev/null
+    mkdir -p /tmp/tools /tmp/ch-src /tmp/src-in /tmp/deps-in /tmp/tu-out
+    curl -fsSL "https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/latest" -o /tmp/tools/gn.zip
+    unzip -qo /tmp/tools/gn.zip -d /tmp/tools
+    export PATH="/tmp/tools:$PATH"
+    gn --version && ninja --version && clang --version | head -n 1
+
+    # 1. Unpack verified Stage 1 src/
+    gh release download "$SRC_TAG" --pattern '*.tar.zst.part-*' --dir /tmp/src-in
+    gh release download "$SRC_TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/src-in
+    gh release download "$SRC_TAG" --pattern 'atomic-deps-manifest.json' --dir /tmp/deps-in
+    (cd /tmp/src-in && sha512sum -c SHA512SUMS.txt)
+    cat /tmp/src-in/"${SRC_TAG}".tar.zst.part-* | zstd -dc | tar -C /tmp/ch-src -xf -
+    rm -rf /tmp/src-in
+
+    # 2. Unpack mirrored Stage 1c core deps into exact relative paths
+    gh release download "$DEPS_TAG" --pattern '*.tar.zst' --dir /tmp/deps-in
+    node --input-type=module -e '
+      import fs from "node:fs";
+      const m = JSON.parse(fs.readFileSync("/tmp/deps-in/atomic-deps-manifest.json", "utf8"));
+      for (const d of m.deps) {
+        const archive = `/tmp/deps-in/${d.assetName}`;
+        if (fs.existsSync(archive)) {
+          const rel = d.path.replace(/^src\//, "");
+          console.log(`${archive}\t${rel}`);
+        }
+      }
+    ' > /tmp/deps-in/unpack.tsv
+    while IFS=$'\t' read -r ARCHIVE REL; do
+      mkdir -p "/tmp/ch-src/${REL}"
+      zstd -dc "$ARCHIVE" | tar -C "/tmp/ch-src/${REL}" -xf -
+      rm -f "$ARCHIVE"
+    done < /tmp/deps-in/unpack.tsv
+    df -h /
+
+    # 3. Run real gn gen with trimmed args (filter cc_wrapper when sccache is absent)
+    ARGS="$(grep -v 'cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
+    cd /tmp/ch-src
+    gn gen out/atomic --args="${ARGS} is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false"
+    ninja -C out/atomic "$NINJA_TARGET"
+
+    # 4. Pack & upload compiled TU objects to GitHub Release
+    find out/atomic/obj -name '*.o' -print0 | tar --null -T - -cf - | zstd -T0 -3 -o "/tmp/tu-out/${TU_ASSET}"
+    (cd /tmp/tu-out && sha512sum "$TU_ASSET" > SHA512SUMS.txt)
+    gh release create "$TU_TAG" --title "Atomic Content TU Shards (${TU_TAG})" \
+      --notes "Compiled Ninja .o shards for atomic content layer." || true
+    gh release upload "$TU_TAG" "/tmp/tu-out/${TU_ASSET}" /tmp/tu-out/SHA512SUMS.txt --clobber
+    ;;
+
+  stage3-link|stage4-link)
+    echo "Stage ${STAGE} awaits completed Phase 2 TU shards (isNativeBrowserBuilt=false)."
     exit 2
     ;;
 
