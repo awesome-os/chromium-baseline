@@ -91,12 +91,14 @@ case "$STAGE" in
         --notes "Content-addressed Chromium DEPS shards (<= 250 MiB target) for Phase 2 resumable Ninja builds."
     fi
     EXISTING="$(gh release view "$DEPS_TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+    export EXISTING
+    gh release download "$DEPS_TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/deps-cache 2>/dev/null || true
     node --input-type=module -e '
       import fs from "node:fs";
       const m = JSON.parse(fs.readFileSync("/tmp/deps-meta/atomic-deps-manifest.json", "utf8"));
       const existing = new Set((process.env.EXISTING || "").split(/\r?\n/).filter(Boolean));
       const only = process.argv[1] || "";
-      const limit = Number(process.env.MAX_DEPS_PER_RUN || "12");
+      const limit = Number(process.env.MAX_DEPS_PER_RUN || "20");
       const rows = m.deps.filter(d =>
         !d.repoUrl.includes("chrome-internal.googlesource.com") &&
         (only ? (d.path.includes(only) || d.category === only) : d.category !== "other") &&
