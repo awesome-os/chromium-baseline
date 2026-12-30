@@ -449,6 +449,17 @@ for attempt in range(1, 251):
             if chrome_paks:
                 write_touch_action("chrome/browser/resources/BUILD.gn", "atomic_chrome_paks", chrome_paks,
                                    extra_groups=["app_icon_resources", "component_extension_resources", "dev_ui_resources", "resources"])
+                with open("/tmp/ch-src/chrome/browser/resources/BUILD.gn", "a") as f:
+                    f.write('\ngroup("atomic_extra_pak_deps") { public_deps = [ "//chrome/test/data/webui:resources_grit", "//components/browser_apis/tab_strip/resources:resources_grit" ] }\n')
+                ct_gn = "/tmp/ch-src/chrome/test/BUILD.gn"
+                if os.path.exists(ct_gn):
+                    ct_txt = open(ct_gn).read()
+                    ct_txt = re.sub(r'group\("test_support"\)\s*\{\s*\}', 'group("test_support") { public_deps = [ "//chrome/test/data/webui:resources_grit" ] }', ct_txt)
+                    open(ct_gn, "w").write(ct_txt)
+                cb_gn = "/tmp/ch-src/chrome/browser/resources/BUILD.gn"
+                cb_txt = open(cb_gn).read()
+                cb_txt = cb_txt.replace('public_deps = [ ":atomic_chrome_paks" ]', 'public_deps = [ ":atomic_chrome_paks", ":atomic_extra_pak_deps" ]')
+                open(cb_gn, "w").write(cb_txt)
             continue
         print(combined, file=sys.stderr)
         sys.exit(res.returncode)
