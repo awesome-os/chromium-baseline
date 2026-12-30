@@ -268,7 +268,7 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
     printf 'group("telemetry_chrome_test_support") {}\ngroup("telemetry_chrome_test") {}\ngroup("catapult") {}\n' > /tmp/ch-src/third_party/catapult/BUILD.gn
@@ -286,6 +286,7 @@ EOF
     printf 'group("spvtools") {}\ngroup("spvtools_opt") {}\ngroup("spvtools_val") {}\n' > /tmp/ch-src/third_party/spirv-tools/src/BUILD.gn
     printf 'pdf_enable_v8 = false\npdf_enable_xfa = false\npdf_enable_fontations = false\npdf_is_standalone = false\npdf_use_skia = false\npdf_use_partition_alloc = false\npdf_is_complete_lib = false\n' > /tmp/ch-src/third_party/pdfium/pdfium.gni
     printf 'template("nasm_assemble") { group(target_name) { not_needed(invoker, "*") } }\n' > /tmp/ch-src/third_party/nasm/nasm_assemble.gni
+    printf 'group("telemetry_chrome_test") {}\ngroup("telemetry_chrome_test_without_chrome") {}\ngroup("telemetry_chrome_test_base") {}\ngroup("telemetry_chrome_test_base_for_testing") {}\ngroup("telemetry_chrome_test_android_prebuilt") {}\n' > /tmp/ch-src/tools/perf/chrome_telemetry_build/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false"
