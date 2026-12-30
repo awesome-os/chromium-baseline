@@ -443,7 +443,8 @@ for attempt in range(1, 251):
                 print(combined, file=sys.stderr)
                 sys.exit(res.returncode)
             if webui_paks:
-                write_touch_action("chrome/test/data/webui/BUILD.gn", "resources_grit", webui_paks)
+                write_touch_action("chrome/test/data/webui/BUILD.gn", "resources_grit", webui_paks,
+                                   extra_groups=["resources"])
             if arc_paks:
                 write_touch_action("chromeos/ash/experiences/arc/input_overlay/resources/BUILD.gn", "resources_grit", arc_paks)
             if chrome_paks:
