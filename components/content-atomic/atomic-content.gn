@@ -1,0 +1,60 @@
+# Awesome-OS Atomic Content Layer GN Profile (`components/content-atomic/`)
+# Builds the trimmed, version-locked `content` + `blink` + `cc` + `viz` + `mojo`
+# interior as ONE atomic release unit behind the narrow `sectium_*` C ABI.
+#
+# Reuses locked Holo v11 (`cas-v11`) C-ABI leaves where ABI-safe; never builds
+# Chrome UI, installer, updater, sync, PDF, printing, tests, or debug symbols.
+
+# 1. Release-only, zero symbols, fast linking
+is_debug = false
+dcheck_always_on = false
+is_official_build = false
+is_component_build = true
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+use_lld = true
+treat_warnings_as_errors = false
+
+# 2. Strip dead Chrome subsystems
+is_chrome_branded = false
+use_official_google_api_keys = false
+enable_pdf = false
+enable_printing = false
+enable_remoting = false
+enable_nacl = false
+enable_vr = false
+enable_arcore = false
+enable_widevine = false
+enable_updater = false
+enable_reporting = false
+enable_supervised_users = false
+enable_background_mode = false
+enable_service_discovery = false
+enable_captive_portal_detection = false
+build_with_tflite_lib = false
+
+# 3. Shared V8 & external startup data (matches components/libv8_monolith/args.gn)
+v8_use_external_startup_data = true
+v8_enable_pointer_compression = true
+v8_enable_sandbox = true
+v8_enable_i18n_support = true
+use_custom_libcxx = false
+
+# 4. Graphics & WebGPU
+skia_use_dawn = true
+use_dawn = true
+enable_webgpu = true
+
+# 5. Reuse locked Holo v11 system C-ABI leaves where available
+use_system_zlib = true
+use_system_libpng = true
+use_system_libjpeg = true
+use_system_libwebp = true
+use_system_libbrotli = true
+use_system_expat = true
+use_system_harfbuzz = true
+use_system_freetype = true
+
+# 6. Cacheability
+cc_wrapper = "sccache"

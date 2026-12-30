@@ -1,0 +1,65 @@
+name: Release Atomic Content Layer
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_os:
+        description: 'Target OS (linux-x64 | win-x64 | macos-arm64)'
+        required: true
+        default: 'linux-x64'
+      dry_run:
+        description: 'Dry run (validate GN profile & sparse-checkout only)'
+        required: true
+        type: boolean
+        default: true
+      milestone:
+        description: 'Chromium milestone tag (empty = read upstream/UPSTREAM-LOCK.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Validate atomic-content recipe & emit build plan
+        env:
+          TARGET_OS: ${{ inputs.target_os }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MILESTONE_INPUT: ${{ inputs.milestone }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const gn = fs.readFileSync("components/content-atomic/atomic-content.gn", "utf8");
+            const sparse = fs.readFileSync("components/content-atomic/sparse-checkout.txt", "utf8");
+            const lock = JSON.parse(fs.readFileSync("upstream/UPSTREAM-LOCK.json", "utf8"));
+            const gnSha256 = crypto.createHash("sha256").update(gn).digest("hex");
+            const sparseSha256 = crypto.createHash("sha256").update(sparse).digest("hex");
+            const milestone = process.env.MILESTONE_INPUT || lock.chromium?.version || lock.milestone || "unknown";
+            const plan = {
+              schema: "awesome-os/atomic-content-build-plan/v1",
+              targetOs: process.env.TARGET_OS,
+              dryRun: process.env.DRY_RUN === "true",
+              milestone,
+              gnProfile: "components/content-atomic/atomic-content.gn",
+              gnSha256,
+              sparseCheckout: "components/content-atomic/sparse-checkout.txt",
+              sparseSha256,
+              cacheKey: `atomic-content-${process.env.TARGET_OS}-${gnSha256.slice(0, 12)}`,
+              isNativeBrowserBuilt: false,
+            };
+            console.log(JSON.stringify(plan, null, 2));
+          '

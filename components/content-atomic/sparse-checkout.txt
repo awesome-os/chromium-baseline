@@ -1,0 +1,31 @@
+# Sparse-checkout exclusion profile for atomic `content` builds (--no-history).
+# Use with: git sparse-checkout set --no-cone --stdin < sparse-checkout.txt
+#
+# Keep the entire repo skeleton, then exclude test suites, mobile SDKs,
+# telemetry/benchmarking bloat, and unused browser UI assets.
+
+/*
+!/third_party/blink/web_tests/
+!/third_party/blink/perf_tests/
+!/third_party/catapult/
+!/third_party/devtools-frontend/
+!/third_party/android_deps/
+!/third_party/android_ndk/
+!/third_party/android_sdk/
+!/third_party/angle/third_party/deqp/
+!/third_party/angle/third_party/VK-GL-CTS/
+!/third_party/dawn/third_party/gn/
+!/third_party/webrtc/resources/
+!/chrome/test/
+!/chrome/android/
+!/chrome/browser/resources/
+!/ios/
+!/android_webview/
+!/fuchsia_web/
+!/ash/
+!/chromeos/
+!/content/test/data/
+!/components/test/data/
+!/media/test/data/
+!/net/data/
+!/docs/
