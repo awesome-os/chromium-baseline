@@ -268,9 +268,10 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
+    echo 'group("reserved_infos") {}' > /tmp/ch-src/third_party/catapult/tracing/tracing/BUILD.gn
     echo 'group("typ") {}' > /tmp/ch-src/third_party/catapult/third_party/typ/BUILD.gn
     echo 'group("devtools_frontend_resources") {}' > /tmp/ch-src/third_party/devtools-frontend/src/BUILD.gn
     echo 'group("gen_signer_set_inc") {}' > /tmp/ch-src/net/data/ssl/chrome_root_store/BUILD.gn
