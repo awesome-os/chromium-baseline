@@ -8,7 +8,7 @@ on:
         required: true
         default: 'linux-x64'
       stage:
-        description: 'Stage (plan | stage1-src | stage1b-deps | stage1c-mirror-deps | stage2-tu | stage3-link)'
+        description: 'Stage (plan | stage1-src | stage1b-deps | stage1c-mirror-deps | stage1d-toolchain | stage2-tu | stage3-link)'
         required: true
         default: 'plan'
       shard:

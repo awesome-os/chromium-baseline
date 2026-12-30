@@ -14,6 +14,7 @@ if ! gh release view "$SRC_TAG" >/dev/null 2>&1 && gh release view "${SRC_TAG}_"
   SRC_TAG="${SRC_TAG}_"
 fi
 DEPS_TAG="atomic-deps-${SAFE_M}"
+TOOLCHAIN_TAG="atomic-toolchain-${SAFE_M}"
 
 case "$STAGE" in
   plan)
@@ -132,6 +133,33 @@ case "$STAGE" in
     if [ -s /tmp/deps-cache/SHA512SUMS.txt ]; then
       gh release upload "$DEPS_TAG" /tmp/deps-cache/SHA512SUMS.txt --clobber
     fi
+    ;;
+
+  stage1d-toolchain)
+    if gh release view "$TOOLCHAIN_TAG" >/dev/null 2>&1 && gh release view "$TOOLCHAIN_TAG" --json assets --jq '.assets[].name' | grep -qx 'SHA512SUMS.txt'; then
+      echo "Already cached in GitHub Release ${TOOLCHAIN_TAG} — skipping fetch."
+      exit 0
+    fi
+    sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+    mkdir -p /tmp/tc-src /tmp/tc-in /tmp/tc-out
+    gh release download "$SRC_TAG" --pattern '*.tar.zst.part-*' --dir /tmp/tc-in
+    gh release download "$SRC_TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/tc-in
+    (cd /tmp/tc-in && sha512sum -c SHA512SUMS.txt)
+    # Extract only tools/clang/scripts, tools/rust, and build/config needed by update scripts
+    cat /tmp/tc-in/"${SRC_TAG}".tar.zst.part-* | zstd -dc | tar -C /tmp/tc-src -xf - ./tools/clang/scripts ./tools/rust ./DEPS ./build/config 2>/dev/null || true
+    rm -rf /tmp/tc-in
+    cd /tmp/tc-src
+    python3 tools/clang/scripts/update.py --output-dir=/tmp/tc-src/third_party/llvm-build/Release+Asserts
+    python3 tools/rust/update_rust.py
+    du -sh third_party/llvm-build third_party/rust-toolchain || true
+    tar -C /tmp/tc-src -cf - third_party/llvm-build/Release+Asserts | zstd -T0 -3 | split -b 1800M - "/tmp/tc-out/clang-toolchain-${SAFE_M}.tar.zst.part-"
+    tar -C /tmp/tc-src -cf - third_party/rust-toolchain | zstd -T0 -3 | split -b 1800M - "/tmp/tc-out/rust-toolchain-${SAFE_M}.tar.zst.part-"
+    (cd /tmp/tc-out && sha512sum *.tar.zst.part-* > SHA512SUMS.txt)
+    ls -lh /tmp/tc-out/
+    rm -rf /tmp/tc-src
+    gh release create "$TOOLCHAIN_TAG" --title "Atomic Content Pinned Toolchain (${TOOLCHAIN_TAG})" \
+      --notes "Chromium ${MILESTONE} pinned prebuilt clang/llvm and rust-toolchain (includes Crubit) chunked at <= 1.8 GiB." || true
+    gh release upload "$TOOLCHAIN_TAG" /tmp/tc-out/* --clobber
     ;;
 
   stage2-tu)
