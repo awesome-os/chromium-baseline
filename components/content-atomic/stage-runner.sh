@@ -268,7 +268,7 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src/scripts/build/typescript /tmp/ch-src/third_party/chromium-bidi/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
     printf 'group("telemetry_chrome_test_support") {}\ngroup("telemetry_chrome_test") {}\ngroup("catapult") {}\n' > /tmp/ch-src/third_party/catapult/BUILD.gn
@@ -276,6 +276,7 @@ EOF
     printf 'group("bitmaptools") {}\ngroup("telemetry") {}\ngroup("telemetry_test_support") {}\n' > /tmp/ch-src/third_party/catapult/telemetry/BUILD.gn
     echo 'group("typ") {}' > /tmp/ch-src/third_party/catapult/third_party/typ/BUILD.gn
     echo 'group("devtools_frontend_resources") {}' > /tmp/ch-src/third_party/devtools-frontend/src/BUILD.gn
+    echo 'group("mapper_bundle") {}' > /tmp/ch-src/third_party/chromium-bidi/src/BUILD.gn
     echo 'group("gen_signer_set_inc") {}' > /tmp/ch-src/net/data/ssl/chrome_root_store/BUILD.gn
     printf 'config("vulkan_headers_config") {}\nsource_set("vulkan_headers") {}\ngroup("vulkan_headers_no_defines") {}\n' > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn
     printf 'group("libvulkan") {}\ngroup("vulkan_loader") {}\n' > /tmp/ch-src/third_party/vulkan-loader/src/BUILD.gn
@@ -303,6 +304,7 @@ ALLOW_PREFIXES = (
     "components/test/",
     "tools/perf/",
     "third_party/catapult/",
+    "third_party/devtools-frontend/",
     "chrome/test/",
     "ios/",
     "android_webview/",
