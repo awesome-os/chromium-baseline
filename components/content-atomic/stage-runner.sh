@@ -308,6 +308,7 @@ ALLOW_PREFIXES = (
     "third_party/catapult/",
     "third_party/devtools-frontend/",
     "chrome/test/",
+    "chrome/browser/resources/",
     "ios/",
     "android_webview/",
 )
