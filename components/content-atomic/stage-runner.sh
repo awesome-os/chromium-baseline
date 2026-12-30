@@ -298,6 +298,9 @@ EOF
     printf 'group("pdf_extension_test_base") {}\ngroup("pdf") {}\ngroup("buildflags") {}\n' > /tmp/ch-src/chrome/browser/pdf/BUILD.gn
     printf 'group("browser_tests") {}\ngroup("pdf_viewer_private") {}\n' > /tmp/ch-src/chrome/browser/extensions/api/pdf_viewer_private/BUILD.gn
     printf 'group("print_preview") {}\ngroup("mojo_bindings") {}\n' > /tmp/ch-src/chrome/browser/ui/webui/print_preview/BUILD.gn
+    printf '\nif (!enable_captive_portal_detection) { group("captive_portal") {} }\n' >> /tmp/ch-src/chrome/browser/captive_portal/BUILD.gn
+    printf '\nif (!enable_pdf) { group("test_support") {} }\n' >> /tmp/ch-src/chrome/browser/printing/BUILD.gn
+    printf '\nif (!enable_pdf) { group("pdf_watermark_overlayer") {} }\n' >> /tmp/ch-src/pdf/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
