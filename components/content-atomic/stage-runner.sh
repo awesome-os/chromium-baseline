@@ -299,7 +299,7 @@ EOF
     printf 'group("browser_tests") {}\ngroup("pdf_viewer_private") {}\n' > /tmp/ch-src/chrome/browser/extensions/api/pdf_viewer_private/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true"
+    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false enable_supervised_users=true enable_background_mode=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     python3 - "$NINJA_TARGET" "${ARGS} ${EXTRA}" "$(command -v python3)" <<'PYEOF'
@@ -318,7 +318,7 @@ ALLOW_PREFIXES = (
     "android_webview/",
 )
 cmd = ["gn", "gen", "out/atomic", f"--root-target={target}", f"--script-executable={pyexe}", f"--args={gn_args}"]
-for attempt in range(1, 61):
+for attempt in range(1, 91):
     res = subprocess.run(cmd, text=True, capture_output=True)
     if res.returncode == 0:
         print(res.stdout)
