@@ -94,7 +94,22 @@ flowchart TD
 
 ## 3. Live Native Release & `holo-ci@v1` Verification
 
+- **Consolidated Archive Notice:** The standalone repositories `awesome-os/node`, `awesome-os/libv8_monolith`, and `awesome-os/libuv` are **archived (read-only)** and consolidated into this monorepo. External consumers should pin releases from `awesome-os/chromium-baseline`.
 - **Live Compiled Native Release ([`v11-chromium-baseline-latest`](https://github.com/awesome-os/chromium-baseline/releases/tag/v11-chromium-baseline-latest)):** Built and verified via [`.github/workflows/release-v11-native.yml`](.github/workflows/release-v11-native.yml) on `linux-x86_64` — publishing **`15` `B8G_ABI_MAGIC_V3` (`0x33564742`) `.so` shims**, **`5` native test/proof executables** (`b8g_18_dep_origin_proof`, `b8g_inmem_linker_bench`, `angrybird_bridge_test`, `angrybird_cpp_engine_test`, `b8g_libuv_smoke`), `chromium-baseline-linux-x86_64-holo-v11.tar.gz`, `holo-v11-manifest.json`, and `SHA512SUMS.txt`.
+
+### External Consumer Quickstart (No Repo Clone Required)
+
+```sh
+BASE="https://github.com/awesome-os/chromium-baseline/releases/download/v11-chromium-baseline-latest"
+curl -fsSLO "$BASE/chromium-baseline-linux-x86_64-holo-v11.tar.gz"
+curl -fsSLO "$BASE/holo-v11-manifest.json"
+curl -fsSLO "$BASE/SHA512SUMS.txt"
+
+# Verify integrity before unpacking
+sha512sum -c --ignore-missing SHA512SUMS.txt
+tar -xzf chromium-baseline-linux-x86_64-holo-v11.tar.gz
+```
+
 - **Centralized CI (`holo-ci@v1`):** Verified via [`.github/workflows/holo-ci.yml`](.github/workflows/holo-ci.yml) and [`holo-ci.json`](holo-ci.json) (`zeroGhost`, `zeroCasV1`, docs link integrity, and alignment tests).
 
 ```sh
