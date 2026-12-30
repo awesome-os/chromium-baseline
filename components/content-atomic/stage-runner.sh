@@ -262,6 +262,7 @@ checkout_instrumented_libraries = false
 checkout_js_coverage_tools = false
 checkout_mobile_ios = false
 checkout_mutter = false
+checkout_glic_e2e_tests = false
 EOF
     mkdir -p /tmp/ch-src/build/util
     printf 'LASTCHANGE=0000000000000000000000000000000000000000-refs/tags/%s\nLASTCHANGE_YEAR=2026\n' "$MILESTONE" > /tmp/ch-src/build/util/LASTCHANGE
@@ -323,6 +324,18 @@ for attempt in range(1, 61):
         print(f"GN_GEN_OK after {attempt} attempt(s)")
         sys.exit(0)
     combined = (res.stdout or "") + "\n" + (res.stderr or "")
+    # Auto-add missing gclient checkout_* = false flags cleanly
+    if "Undefined identifier" in combined:
+        cm = re.search(r'\b(checkout_[a-zA-Z0-9_]+)\b', combined)
+        if cm:
+            flag = cm.group(1)
+            gc = "/tmp/ch-src/build/config/gclient_args.gni"
+            gc_txt = open(gc).read()
+            if flag not in gc_txt:
+                with open(gc, "a") as f:
+                    f.write(f"{flag} = false\n")
+                print(f"[attempt {attempt}] GCLIENT_FLAG_FALSE {flag}")
+                continue
     m = re.search(r'Unable to load "/tmp/ch-src/([^"]+)"', combined)
     if not m:
         print(combined, file=sys.stderr)
