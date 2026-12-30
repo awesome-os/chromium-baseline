@@ -156,6 +156,7 @@ case "$STAGE" in
     tar -C /tmp/tc-src -cf - third_party/rust-toolchain | zstd -T0 -3 | split -b 1800M - "/tmp/tc-out/rust-toolchain-${SAFE_M}.tar.zst.part-"
     (cd /tmp/tc-out && sha512sum *.tar.zst.part-* > SHA512SUMS.txt)
     ls -lh /tmp/tc-out/
+    cd "${GITHUB_WORKSPACE:-$OLDPWD}"
     rm -rf /tmp/tc-src
     gh release create "$TOOLCHAIN_TAG" --title "Atomic Content Pinned Toolchain (${TOOLCHAIN_TAG})" \
       --notes "Chromium ${MILESTONE} pinned prebuilt clang/llvm and rust-toolchain (includes Crubit) chunked at <= 1.8 GiB." || true
@@ -214,6 +215,16 @@ case "$STAGE" in
       zstd -dc "$ARCHIVE" | tar -C "/tmp/ch-src/${REL}" -xf -
       rm -f "$ARCHIVE"
     done < /tmp/deps-in/unpack.tsv
+    # 2b. Unpack pinned Chromium 160 clang + rust-toolchain (includes Crubit)
+    if gh release view "$TOOLCHAIN_TAG" >/dev/null 2>&1; then
+      mkdir -p /tmp/tc-in
+      gh release download "$TOOLCHAIN_TAG" --pattern '*.tar.zst.part-*' --dir /tmp/tc-in
+      gh release download "$TOOLCHAIN_TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/tc-in
+      (cd /tmp/tc-in && sha512sum -c SHA512SUMS.txt)
+      cat /tmp/tc-in/clang-toolchain-"${SAFE_M}".tar.zst.part-* | zstd -dc | tar -C /tmp/ch-src -xf -
+      cat /tmp/tc-in/rust-toolchain-"${SAFE_M}".tar.zst.part-* | zstd -dc | tar -C /tmp/ch-src -xf -
+      rm -rf /tmp/tc-in
+    fi
     df -h /
 
     # 3. Synthesize minimal build/config/gclient_args.gni (normally written by gclient)
@@ -247,14 +258,11 @@ checkout_mutter = false
 EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/rust-toolchain /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation
-    RUST_SYSROOT="$(rustc --print sysroot 2>/dev/null || echo /usr)"
-    RUSTC_VER="$(rustc --version 2>/dev/null || echo 'rustc 1.85.0 (000000000)')"
-    echo "${RUSTC_VER}" > /tmp/ch-src/third_party/rust-toolchain/VERSION
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_base_path=\"/usr\" clang_use_chrome_plugins=false use_sysroot=false enable_rust=true rust_sysroot_absolute=\"${RUST_SYSROOT}\" rustc_version=\"${RUSTC_VER}\""
+    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     gn gen out/atomic --root-target="${NINJA_TARGET}" --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
