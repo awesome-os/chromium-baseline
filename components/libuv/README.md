@@ -1,4 +1,6 @@
-# `awesome-os/libuv`
+# `components/libuv/` (`awesome-os/chromium-baseline`)
+
+> **Canonical Source:** The standalone `awesome-os/libuv` repository is **archived (read-only)** and consolidated here inside `awesome-os/chromium-baseline/components/libuv`.
 
 Hard-fork of MIT-licensed [`libuv/libuv`](https://github.com/libuv/libuv) serving as Awesome-OS's shared async I/O substrate (`libuv.{dll,so,dylib}`) for Node, `wasi-host`, and `holo-compiler`, tagged with `B8G_ABI_MAGIC_V3` (`0x33564742`).
 
@@ -36,9 +38,9 @@ MIT — see [`LICENSE`](LICENSE) and [`LICENSE-extra`](LICENSE-extra).
 ## Quick Install & Run (Windows / Linux / macOS)
 
 ```sh
-# Install / hydrate from v11 CAS via holo-pm
-holo-pm install repository://github.com/awesome-os/libuv@main
-
-# Or project & run directly via holo-project (0-byte hardlink)
-holo-project "project://cpp/libuv?from=repository://github.com/awesome-os/libuv@main"
+# Consume the canonical unified release from awesome-os/chromium-baseline
+BASE="https://github.com/awesome-os/chromium-baseline/releases/download/v11-chromium-baseline-latest"
+curl -fsSLO "$BASE/chromium-baseline-linux-x86_64-holo-v11.tar.gz"
+curl -fsSLO "$BASE/SHA512SUMS.txt"
+sha512sum -c --ignore-missing SHA512SUMS.txt
 ```

@@ -1,5 +1,7 @@
 # `components/libv8_monolith/` — Unified V8 `16.0.88+` Shared-Library Baseline (`dup_v8 = 0 B`)
 
+> **Canonical Source:** The standalone `awesome-os/libv8_monolith` repository is **archived (read-only)** and consolidated here inside `awesome-os/chromium-baseline/components/libv8_monolith`.
+>
 > **Registry:** [`awesome-os/holo-v11`](https://github.com/awesome-os/holo-v11) (`index/cas-v11-global-manifest.json`, `B8G_ABI_MAGIC_V3 = 0x33564742`)
 
 Instead of linking separate copies of V8 across every browser and JavaScript runtime (`~250 MB` static `libv8_monolith.a` bloat per binary), **`components/libv8_monolith/`** unifies all **8 V8 consumers** onto **one shared V8 `16.0.88+` ABI** projected from the **`Holo v11`** CAS (`$B8G_CAS_DIR/v11/files`) with **`dup_v8 = 0 B`**:

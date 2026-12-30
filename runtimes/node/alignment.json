@@ -1,7 +1,9 @@
 {
   "schema": "awesome-os.runtime-alignment.v1",
   "runtime": "node",
-  "repo": "awesome-os/node",
+  "repo": "awesome-os/chromium-baseline",
+  "canonicalPath": "runtimes/node",
+  "archivedLegacyRepo": "awesome-os/node",
   "casCoverage": "15/16 (93.8%)",
   "abiMagic": "0x33564742",
   "casLayout": "v11",

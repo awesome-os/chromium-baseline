@@ -75,6 +75,26 @@
     "components/libuv",
     "components/inmem-linker"
   ],
+  "consolidatedArchivedRepos": [
+    {
+      "repo": "awesome-os/node",
+      "archived": true,
+      "canonicalRepo": "awesome-os/chromium-baseline",
+      "canonicalPath": "runtimes/node"
+    },
+    {
+      "repo": "awesome-os/libv8_monolith",
+      "archived": true,
+      "canonicalRepo": "awesome-os/chromium-baseline",
+      "canonicalPath": "components/libv8_monolith"
+    },
+    {
+      "repo": "awesome-os/libuv",
+      "archived": true,
+      "canonicalRepo": "awesome-os/chromium-baseline",
+      "canonicalPath": "components/libuv"
+    }
+  ],
   "angrybird": {
     "path": "components/angrybird",
     "engine": "AngryBird (Sovereign C++23/C11 Web Engine)",
