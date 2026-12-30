@@ -321,6 +321,9 @@ action("generate_devtools_inspector_overlay_resources") {
 }
 EOF
     echo 'group("gen_signer_set_inc") {}' > /tmp/ch-src/net/data/ssl/chrome_root_store/BUILD.gn
+    cat > /tmp/ch-src/net/data/ssl/chrome_root_store/chrome-ev-roots-inc.cc <<'EOF'
+constexpr std::array<EVMetadata, 0> kEvRootCaMetadata{};
+EOF
     printf 'group("vulkan_headers_no_defines") {}\nconfig("vulkan_headers_config") {}\nsource_set("vulkan_headers") {}\n' > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn
     printf 'group("vulkan_validation_layers") {}\n' > /tmp/ch-src/third_party/vulkan-validation-layers/src/BUILD.gn
     printf 'group("VkICD_mock_icd") {}\ngroup("vulkan_tools") {}\n' > /tmp/ch-src/third_party/vulkan-tools/src/BUILD.gn
