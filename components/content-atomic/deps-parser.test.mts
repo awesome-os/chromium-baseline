@@ -19,15 +19,16 @@ deps = {
   'src/third_party/skia': 'https://skia.googlesource.com/skia.git@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   'src/third_party/catapult': 'https://chromium.googlesource.com/catapult.git@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
   'src/third_party/android_deps': 'https://chromium.googlesource.com/android_deps.git@cccccccccccccccccccccccccccccccccccccccc',
+  'src/components/internal': 'https://chrome-internal.googlesource.com/private/internal.git@dddddddddddddddddddddddddddddddddddddddd',
 }
 `;
 
 test('parseChromiumDeps resolves vars, dict url entries, and filters dead bloat', () => {
   const manifest = parseChromiumDeps(SAMPLE_DEPS, '160.0.8187.0');
   assert.equal(manifest.schema, 'awesome-os/atomic-content-deps/v1');
-  assert.equal(manifest.totalParsed, 5);
+  assert.equal(manifest.totalParsed, 6);
   assert.equal(manifest.keptCount, 3);
-  assert.equal(manifest.skippedCount, 2);
+  assert.equal(manifest.skippedCount, 3);
 
   const byPath = new Map(manifest.deps.map((d) => [d.path, d]));
   assert.equal(byPath.get('src/v8')?.repoUrl, 'https://chromium.googlesource.com/v8/v8.git');

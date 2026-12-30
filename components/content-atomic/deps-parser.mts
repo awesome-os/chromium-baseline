@@ -77,7 +77,8 @@ function classifyDep(depPath: string): DepsCategory {
   return 'other';
 }
 
-function shouldSkip(depPath: string): boolean {
+function shouldSkip(depPath: string, repoUrl?: string): boolean {
+  if (repoUrl && /chrome-internal\.googlesource\.com/i.test(repoUrl)) return true;
   return SKIP_PATTERNS.some((re) => re.test(depPath));
 }
 
@@ -161,7 +162,7 @@ export function parseChromiumDeps(depsText: string, milestone: string): AtomicDe
     const sha = rhs.slice(at + 1).trim();
     if (!/^https?:\/\//.test(repoUrl) || !/^[0-9a-f]{7,40}$/i.test(sha)) continue;
     totalParsed++;
-    if (shouldSkip(depPath)) {
+    if (shouldSkip(depPath, repoUrl)) {
       skippedCount++;
       continue;
     }
@@ -186,7 +187,7 @@ export function parseChromiumDeps(depsText: string, milestone: string): AtomicDe
     const sha = rhs.slice(at + 1).trim();
     if (!/^https?:\/\//.test(repoUrl) || !/^[0-9a-f]{7,40}$/i.test(sha)) continue;
     totalParsed++;
-    if (shouldSkip(depPath)) {
+    if (shouldSkip(depPath, repoUrl)) {
       skippedCount++;
       continue;
     }
