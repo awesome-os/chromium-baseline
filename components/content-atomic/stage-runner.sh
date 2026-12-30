@@ -368,6 +368,8 @@ EOF
     printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v ld.lld || echo /tmp/ch-src/third_party/llvm-build/Release+Asserts/bin/ld.lld)" > /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     chmod +x /tmp/ch-src/buildtools/third_party/mold/cipd/mold
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
+    mkdir -p /tmp/ch-src/third_party/node/linux/node-linux-x64/bin
+    ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
 
     # Install the 5 npm packages required by proto_library.gni generate_typescript inputs
     if [ ! -f /tmp/ch-src/third_party/node/node_modules/ts-proto/protoc-gen-ts_proto ]; then
