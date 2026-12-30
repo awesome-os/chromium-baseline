@@ -265,7 +265,7 @@ EOF
     echo 'group("devtools_frontend_resources") {}' > /tmp/ch-src/third_party/devtools-frontend/src/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true v8_enable_sandbox=false"
+    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     gn gen out/atomic --root-target="${NINJA_TARGET}" --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
