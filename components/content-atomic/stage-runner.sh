@@ -28,7 +28,7 @@ case "$STAGE" in
       const plan = planResumableShards(cfg, {
         milestone: process.argv[1],
         gnSha256,
-        onlyShard: process.argv[2] || null,
+        onlyShard: process.argv[2] && process.argv[2] !== "all" ? process.argv[2] : null,
       });
       console.log(JSON.stringify({
         schema: "awesome-os/atomic-content-build-plan/v2",
