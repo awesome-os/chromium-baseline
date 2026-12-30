@@ -211,6 +211,11 @@ checkout_pgo_profiles = false
 checkout_telemetry_dependencies = false
 checkout_linux_sysroot = false
 generate_location_tags = false
+checkout_clusterfuzz_data = false
+checkout_instrumented_libraries = false
+checkout_js_coverage_tools = false
+checkout_mobile_ios = false
+checkout_mutter = false
 EOF
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
