@@ -358,7 +358,7 @@ for attempt in range(1, 251):
             full = os.path.join("/tmp/ch-src", rel_gn)
             os.makedirs(os.path.dirname(full), exist_ok=True)
             txt = open(full).read() if os.path.exists(full) else ""
-            if f'"{tgt}"' not in txt:
+            if not re.search(rf'(group|source_set|static_library|component|action|copy)\(\s*"{re.escape(tgt)}"\s*\)', txt):
                 with open(full, "a") as f:
                     f.write(f'group("{tgt}") {{}}\n')
                 added += 1
