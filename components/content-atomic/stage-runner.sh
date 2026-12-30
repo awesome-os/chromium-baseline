@@ -292,7 +292,7 @@ EOF
     echo 'group("resources_grit") {}' > /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
-    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false"
+    EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
     python3 - "$NINJA_TARGET" "${ARGS} ${EXTRA}" "$(command -v python3)" <<'PYEOF'
