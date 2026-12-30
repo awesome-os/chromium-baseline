@@ -494,7 +494,7 @@ for attempt in range(1, 251):
 print("Exceeded 24 dead-stub iterations", file=sys.stderr)
 sys.exit(1)
 PYEOF
-    ninja -C out/atomic "$NINJA_TARGET"
+    ninja -C out/atomic "${NINJA_TARGET#//}"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
     find out/atomic/obj -name '*.o' -print0 | tar --null -T - -cf - | zstd -T0 -3 -o "/tmp/tu-out/${TU_ASSET}"
