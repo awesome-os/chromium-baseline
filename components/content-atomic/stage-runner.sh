@@ -370,6 +370,12 @@ EOF
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
     mkdir -p /tmp/ch-src/third_party/node/linux/node-linux-x64/bin
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
+    if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
+      mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
+      (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript >/dev/null 2>&1 || true)
+      ln -sf /tmp/ts-npm/node_modules/.bin/tsc /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
+      echo "LINKED_TYPESCRIPT_TSC=ok"
+    fi
 
     # Install the 5 npm packages required by proto_library.gni generate_typescript inputs
     if [ ! -f /tmp/ch-src/third_party/node/node_modules/ts-proto/protoc-gen-ts_proto ]; then
