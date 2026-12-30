@@ -352,7 +352,8 @@ EOF
       "third_party/libc++/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx.git|1d12812aca7d55c276bcf35c1d94707493a17588" \
       "third_party/libc++abi/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi.git|53d9d9a264e0f2526e6dd8f2eba3a0d6cb2c3d2f" \
       "third_party/libunwind/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libunwind.git|9e44ea2ff4f53a60c2a3d2b6f511d7bab9ab12f0" \
-      "third_party/llvm-libc/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git|4c5b14098904138a9af36e20599c7acc623df658"
+      "third_party/llvm-libc/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git|4c5b14098904138a9af36e20599c7acc623df658" \
+      "third_party/compiler-rt/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt.git|708cba4f408fb070ee7ce6fc2e6e36315ca6b70a"
     do
       IFS='|' read -r rel url sha <<< "$pair"
       if [ ! -d "/tmp/ch-src/${rel}/src" ]; then
