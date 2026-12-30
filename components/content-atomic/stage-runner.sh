@@ -182,7 +182,14 @@ case "$STAGE" in
     fi
 
     sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-    sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang lld unzip curl python3 zstd >/dev/null
+    sudo apt-get update -qq && sudo apt-get install -y -qq \
+      ninja-build clang lld unzip curl python3 zstd pkg-config \
+      libpango1.0-dev libglib2.0-dev libnss3-dev libdbus-1-dev libatk1.0-dev \
+      libatk-bridge2.0-dev libcups2-dev libdrm-dev libxkbcommon-dev \
+      libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
+      libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
+      libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev >/dev/null
     mkdir -p /tmp/tools /tmp/ch-src /tmp/src-in /tmp/deps-in /tmp/tu-out
     curl -fsSL "https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/latest" -o /tmp/tools/gn.zip
     unzip -qo /tmp/tools/gn.zip -d /tmp/tools
