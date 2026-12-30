@@ -268,7 +268,7 @@ EOF
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
-    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test
+    mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
     echo 'group("convert_chart_json") {}' > /tmp/ch-src/third_party/catapult/tracing/BUILD.gn
     printf 'group("telemetry_chrome_test_support") {}\ngroup("telemetry_chrome_test") {}\ngroup("catapult") {}\n' > /tmp/ch-src/third_party/catapult/BUILD.gn
@@ -288,12 +288,63 @@ EOF
     printf 'template("nasm_assemble") { group(target_name) { not_needed(invoker, "*") } }\n' > /tmp/ch-src/third_party/nasm/nasm_assemble.gni
     printf 'group("telemetry_chrome_test") {}\ngroup("telemetry_chrome_test_without_chrome") {}\ngroup("telemetry_chrome_test_base") {}\ngroup("telemetry_chrome_test_base_for_testing") {}\ngroup("telemetry_chrome_test_android_prebuilt") {}\n' > /tmp/ch-src/tools/perf/chrome_telemetry_build/BUILD.gn
     echo 'group("puffin_patch_test_files") {}' > /tmp/ch-src/components/test/data/update_client/puffin_patch_test/BUILD.gn
+    echo 'group("resources_grit") {}' > /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources/BUILD.gn
     ln -sf "$(command -v python3)" /tmp/ch-src/third_party/cpython3/host/bin/python3
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
     cd /tmp/ch-src
-    gn gen out/atomic --root-target="${NINJA_TARGET}" --script-executable="$(command -v python3)" --args="${ARGS} ${EXTRA}"
+    python3 - "$NINJA_TARGET" "${ARGS} ${EXTRA}" "$(command -v python3)" <<'PYEOF'
+import os, re, subprocess, sys
+target, gn_args, pyexe = sys.argv[1], sys.argv[2], sys.argv[3]
+ALLOW_PREFIXES = (
+    "chromeos/ash/",
+    "ash/",
+    "components/test/",
+    "tools/perf/",
+    "third_party/catapult/",
+    "chrome/test/",
+    "ios/",
+    "android_webview/",
+)
+cmd = ["gn", "gen", "out/atomic", f"--root-target={target}", f"--script-executable={pyexe}", f"--args={gn_args}"]
+for attempt in range(1, 25):
+    res = subprocess.run(cmd, text=True, capture_output=True)
+    if res.returncode == 0:
+        print(res.stdout)
+        print(f"GN_GEN_OK after {attempt} attempt(s)")
+        sys.exit(0)
+    combined = (res.stdout or "") + "\n" + (res.stderr or "")
+    m = re.search(r'Unable to load "/tmp/ch-src/([^"]+)"', combined)
+    if not m:
+        print(combined, file=sys.stderr)
+        sys.exit(res.returncode)
+    rel = m.group(1)
+    if not rel.startswith(ALLOW_PREFIXES) or not rel.endswith("BUILD.gn"):
+        print(f"STOP (non-allowlisted missing file): {rel}", file=sys.stderr)
+        print(combined, file=sys.stderr)
+        sys.exit(res.returncode)
+    # Find target name referenced on the error line
+    tname = None
+    tm = re.search(r':([A-Za-z0-9_.-]+)"', combined)
+    if tm:
+        tname = tm.group(1)
+    full = os.path.join("/tmp/ch-src", rel)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    existing = open(full).read() if os.path.exists(full) else ""
+    base = os.path.basename(os.path.dirname(full))
+    add = []
+    if tname and f'"{tname}"' not in existing:
+        add.append(f'group("{tname}") {{}}')
+    if f'"{base}"' not in existing and base != tname:
+        add.append(f'group("{base}") {{}}')
+    with open(full, "a") as f:
+        for line in add:
+            f.write(line + "\n")
+    print(f"[attempt {attempt}] ALLOWLISTED_DEAD_STUB {rel} -> {', '.join(add)}")
+print("Exceeded 24 dead-stub iterations", file=sys.stderr)
+sys.exit(1)
+PYEOF
     ninja -C out/atomic "$NINJA_TARGET"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
