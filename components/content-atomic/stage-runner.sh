@@ -263,6 +263,9 @@ checkout_js_coverage_tools = false
 checkout_mobile_ios = false
 checkout_mutter = false
 EOF
+    mkdir -p /tmp/ch-src/build/util
+    printf 'LASTCHANGE=0000000000000000000000000000000000000000-refs/tags/%s\nLASTCHANGE_YEAR=2026\n' "$MILESTONE" > /tmp/ch-src/build/util/LASTCHANGE
+    printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
     mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/third_party/catapult/tracing /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src /tmp/ch-src/net/data/ssl/chrome_root_store
