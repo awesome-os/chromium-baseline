@@ -8,7 +8,7 @@ on:
         required: true
         default: 'linux-x64'
       stage:
-        description: 'Stage to run (plan | stage1-src | stage2-tu | stage4-link)'
+        description: 'Stage to run (plan | stage1-src | stage1b-deps | stage2-tu | stage4-link)'
         required: true
         default: 'plan'
       shard:
@@ -42,8 +42,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Run stage-manifest DAG unit tests
-        run: node --test components/content-atomic/stage-manifest.test.mts
+      - name: Run stage-manifest & deps-parser DAG unit tests
+        run: node --test components/content-atomic/stage-manifest.test.mts components/content-atomic/deps-parser.test.mts
 
       - name: Emit resumable GitHub Releases shard plan
         env:
@@ -97,7 +97,7 @@ jobs:
           MILESTONE_INPUT: ${{ inputs.milestone }}
         run: |
           MILESTONE="${MILESTONE_INPUT:-$(node -e "const l=require('./alignment/chromium-baseline-lock.json'); console.log(l.chromiumBaseline.milestone);")}"
-          SAFE_M="$(echo "$MILESTONE" | tr -c 'a-zA-Z0-9._-' '_')"
+          SAFE_M="$(printf '%s' "$MILESTONE" | tr -c 'a-zA-Z0-9._-' '_')"
           TAG="atomic-src-${SAFE_M}"
           echo "milestone=${MILESTONE}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -141,3 +141,40 @@ jobs:
               --notes "Sparse --depth=1 --filter=blob:none Chromium source snapshot chunked at <= 1.8 GiB for resumable Stage 2 TU builds."
           fi
           gh release upload "$TAG" /tmp/out/* --clobber
+
+  stage1b-deps:
+    if: inputs.stage == 'stage1b-deps' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Extract real src/DEPS from Stage 1 snapshot and emit atomic-deps-manifest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MILESTONE_INPUT: ${{ inputs.milestone }}
+        run: |
+          MILESTONE="${MILESTONE_INPUT:-$(node -e "const l=require('./alignment/chromium-baseline-lock.json'); console.log(l.chromiumBaseline.milestone);")}"
+          SAFE_M="$(printf '%s' "$MILESTONE" | tr -c 'a-zA-Z0-9._-' '_')"
+          TAG="atomic-src-${SAFE_M}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            TAG="atomic-src-${SAFE_M}_"
+          fi
+          mkdir -p /tmp/src-in /tmp/deps-out
+          gh release download "$TAG" --pattern '*.tar.zst.part-*' --dir /tmp/src-in
+          gh release download "$TAG" --pattern 'SHA512SUMS.txt' --dir /tmp/src-in
+          (cd /tmp/src-in && sha512sum -c SHA512SUMS.txt)
+          cat /tmp/src-in/"${TAG}".tar.zst.part-* | zstd -dc | tar -xOf - ./DEPS > /tmp/deps-out/DEPS
+          rm -rf /tmp/src-in
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { parseChromiumDeps } from "./components/content-atomic/deps-parser.mts";
+            const raw = fs.readFileSync("/tmp/deps-out/DEPS", "utf8");
+            const manifest = parseChromiumDeps(raw, process.env.MILESTONE_INPUT || "160.0.8187.0");
+            fs.writeFileSync("/tmp/deps-out/atomic-deps-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+            console.log(JSON.stringify({ totalParsed: manifest.totalParsed, keptCount: manifest.keptCount, skippedCount: manifest.skippedCount }, null, 2));
+          '
+          (cd /tmp/deps-out && sha512sum atomic-deps-manifest.json > DEPS-MANIFEST.sha512)
+          gh release upload "$TAG" /tmp/deps-out/atomic-deps-manifest.json /tmp/deps-out/DEPS-MANIFEST.sha512 --clobber
