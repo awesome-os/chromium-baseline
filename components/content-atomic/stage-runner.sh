@@ -374,8 +374,14 @@ EOF
     if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
       mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
       (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript@5 >/dev/null 2>&1 || true)
-      cp -a /tmp/ts-npm/node_modules/typescript/lib/. /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/
-      ln -sf /tmp/ts-npm/node_modules/.bin/tsc /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
+      cp -a /tmp/ts-npm/node_modules/typescript/. /tmp/ch-src/third_party/typescript/linux-amd64/src/
+      cat > /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc <<'SH'
+#!/bin/sh
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+exec node "${DIR}/../bin/tsc" "$@"
+SH
+      chmod +x /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
+      rm -rf /tmp/ts-npm
       python3 -c '
 import os, re
 for root in ("/tmp/ch-src/tools/typescript", "/tmp/ch-src/third_party/typescript"):
