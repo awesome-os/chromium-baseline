@@ -370,6 +370,7 @@ EOF
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
     mkdir -p /tmp/ch-src/third_party/node/linux/node-linux-x64/bin
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
+    printf '// Allowed by Awesome-OS atomic stage-runner.sh (runner Node version)\n' > /tmp/ch-src/third_party/node/check_version.js
     if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
       mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
       (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript@5 >/dev/null 2>&1 || true)
