@@ -396,7 +396,37 @@ EOF
     printf 'group("VkICD_mock_icd") {}\ngroup("vulkan_tools") {}\n' > /tmp/ch-src/third_party/vulkan-tools/src/BUILD.gn
     printf 'source_set("vulkan_layer_settings") {}\n' > /tmp/ch-src/third_party/vulkan-utility-libraries/src/BUILD.gn
     printf 'source_set("spv_headers") {}\n' > /tmp/ch-src/third_party/spirv-headers/src/BUILD.gn
-    printf 'group("spvtools") {}\ngroup("spvtools_opt") {}\ngroup("spvtools_val") {}\n' > /tmp/ch-src/third_party/spirv-tools/src/BUILD.gn
+    cat > /tmp/ch-src/third_party/spirv-tools/src/spvtools_atomic_stub.cc <<'EOF'
+#include <spirv-tools/libspirv.hpp>
+
+namespace spvtools {
+struct SpirvTools::Impl {};
+SpirvTools::SpirvTools(spv_target_env) : impl_(nullptr) {}
+SpirvTools::~SpirvTools() = default;
+void SpirvTools::SetMessageConsumer(MessageConsumer) {}
+bool SpirvTools::Validate(const uint32_t*, size_t, spv_validator_options) const {
+  return true;
+}
+bool SpirvTools::Disassemble(const uint32_t*, size_t, std::string*, uint32_t) const {
+  return false;
+}
+}  // namespace spvtools
+
+extern "C" {
+spv_validator_options spvValidatorOptionsCreate(void) { return nullptr; }
+void spvValidatorOptionsSetFriendlyNames(spv_validator_options, bool) {}
+void spvValidatorOptionsDestroy(spv_validator_options) {}
+}
+EOF
+    cat > /tmp/ch-src/third_party/spirv-tools/src/BUILD.gn <<'EOF'
+source_set("spvtools") {
+  sources = [ "spvtools_atomic_stub.cc" ]
+}
+group("spvtools_opt") {}
+group("spvtools_val") {
+  public_deps = [ ":spvtools" ]
+}
+EOF
     printf 'source_set("glslang_lib_sources") {}\nsource_set("glslang_sources") {}\ngroup("glslang_validator") {}\n' > /tmp/ch-src/third_party/glslang/src/BUILD.gn
     printf 'pdf_enable_v8 = false\npdf_enable_xfa = false\npdf_enable_fontations = false\npdf_is_standalone = false\npdf_use_skia = false\npdf_use_partition_alloc = false\npdf_is_complete_lib = false\n' > /tmp/ch-src/third_party/pdfium/pdfium.gni
     printf 'template("nasm_assemble") { group(target_name) { not_needed(invoker, "*") } }\n' > /tmp/ch-src/third_party/nasm/nasm_assemble.gni
