@@ -456,7 +456,7 @@ template("nasm_assemble") {
     outputs = [ "{{source_out_dir}}/{{source_name_part}}.o" ]
     args = [
       "{{source}}",
-      "{{output}}",
+      "{{source_out_dir}}/{{source_name_part}}.o",
     ]
     if (is_linux || is_chromeos) {
       args += [
