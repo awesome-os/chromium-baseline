@@ -189,7 +189,7 @@ case "$STAGE" in
       libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
       libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
       libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
-      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers gperf >/dev/null
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers gperf nasm >/dev/null
     if [ ! -f /usr/include/spirv-tools/libspirv.hpp ]; then
       rm -rf /tmp/spirv-hdr && git clone --depth 1 -q https://github.com/KhronosGroup/SPIRV-Tools.git /tmp/spirv-hdr
       sudo mkdir -p /usr/include/spirv-tools
@@ -429,7 +429,64 @@ group("spvtools_val") {
 EOF
     printf 'source_set("glslang_lib_sources") {}\nsource_set("glslang_sources") {}\ngroup("glslang_validator") {}\n' > /tmp/ch-src/third_party/glslang/src/BUILD.gn
     printf 'pdf_enable_v8 = false\npdf_enable_xfa = false\npdf_enable_fontations = false\npdf_is_standalone = false\npdf_use_skia = false\npdf_use_partition_alloc = false\npdf_is_complete_lib = false\n' > /tmp/ch-src/third_party/pdfium/pdfium.gni
-    printf 'template("nasm_assemble") { group(target_name) { not_needed(invoker, "*") } }\n' > /tmp/ch-src/third_party/nasm/nasm_assemble.gni
+    cat > /tmp/ch-src/third_party/nasm/nasm_exec.py <<'PYEOF'
+import os, subprocess, sys
+src, out = sys.argv[1], sys.argv[2]
+flags = sys.argv[3:]
+d = os.path.dirname(out)
+if d:
+    os.makedirs(d, exist_ok=True)
+sys.exit(subprocess.call(["nasm", *flags, "-o", out, src]))
+PYEOF
+    cat > /tmp/ch-src/third_party/nasm/nasm_assemble.gni <<'EOF'
+template("nasm_assemble") {
+  action_name = "${target_name}_nasm_action"
+  action_foreach(action_name) {
+    script = "//third_party/nasm/nasm_exec.py"
+    sources = invoker.sources
+    if (defined(invoker.inputs)) {
+      inputs = invoker.inputs
+    }
+    if (defined(invoker.deps)) {
+      deps = invoker.deps
+    }
+    if (defined(invoker.public_deps)) {
+      public_deps = invoker.public_deps
+    }
+    outputs = [ "{{source_out_dir}}/{{source_name_part}}.o" ]
+    args = [
+      "{{source}}",
+      "{{output}}",
+    ]
+    if (is_linux || is_chromeos) {
+      args += [
+        "-f",
+        "elf64",
+        "-DPIC",
+        "-D__x86_64__",
+      ]
+    }
+    if (defined(invoker.defines)) {
+      foreach(d, invoker.defines) {
+        args += [ "-D$d" ]
+      }
+    }
+    if (defined(invoker.include_dirs)) {
+      foreach(id, invoker.include_dirs) {
+        args += [ "-I" + rebase_path(id, root_build_dir) + "/" ]
+      }
+    }
+    if (defined(invoker.nasm_flags)) {
+      args += invoker.nasm_flags
+    }
+    not_needed(invoker, "*")
+  }
+  source_set(target_name) {
+    sources = get_target_outputs(":$action_name")
+    deps = [ ":$action_name" ]
+  }
+}
+EOF
     printf 'group("telemetry_chrome_test") {}\ngroup("telemetry_chrome_test_without_chrome") {}\ngroup("telemetry_chrome_test_base") {}\ngroup("telemetry_chrome_test_base_for_testing") {}\ngroup("telemetry_chrome_test_android_prebuilt") {}\n' > /tmp/ch-src/tools/perf/chrome_telemetry_build/BUILD.gn
     echo 'group("puffin_patch_test_files") {}' > /tmp/ch-src/components/test/data/update_client/puffin_patch_test/BUILD.gn
     echo 'group("resources_grit") {}' > /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources/BUILD.gn
