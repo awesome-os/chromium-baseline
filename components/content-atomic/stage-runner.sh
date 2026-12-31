@@ -385,6 +385,8 @@ EOF
     ln -sf "$(command -v clang-format || command -v cat)" /tmp/ch-src/buildtools/linux64-format/clang-format
     mkdir -p /tmp/ch-src/third_party/node/linux/node-linux-x64/bin
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
+    mkdir -p /tmp/ch-src/third_party/dawn/tools/golang/linux-amd64/bin
+    ln -sf "$(command -v go)" /tmp/ch-src/third_party/dawn/tools/golang/linux-amd64/bin/go
     printf '// Allowed by Awesome-OS atomic stage-runner.sh (runner Node version)\n' > /tmp/ch-src/third_party/node/check_version.js
     mkdir -p /tmp/ch-src/third_party/node/node_modules/eslint/bin /tmp/ch-src/third_party/node/node_modules/stylelint/bin /tmp/ch-src/third_party/node/node_modules/prettier/bin
     printf '// Skipped by Awesome-OS atomic stage-runner.sh (WebUI lint only)\n' > /tmp/ch-src/third_party/node/node_modules/eslint/bin/eslint
