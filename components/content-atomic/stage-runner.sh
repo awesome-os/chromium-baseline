@@ -401,7 +401,7 @@ for root in ("/tmp/ch-src/tools/typescript", "/tmp/ch-src/third_party/typescript
     # Install the 5 npm packages required by proto_library.gni generate_typescript inputs
     if [ ! -f /tmp/ch-src/third_party/node/node_modules/ts-proto/protoc-gen-ts_proto ]; then
       mkdir -p /tmp/ch-src/third_party/node/node_modules /tmp/buf-npm
-      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf case-anything ts-poet ts-proto-descriptors ts-proto lit >/dev/null 2>&1 || true)
+      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf case-anything ts-poet ts-proto-descriptors ts-proto lit postcss postcss-minify terser >/dev/null 2>&1 || true)
       if [ -d /tmp/buf-npm/node_modules ]; then
         cp -a /tmp/buf-npm/node_modules/. /tmp/ch-src/third_party/node/node_modules/
         echo "INSTALLED_TS_PROTO_DEPS=ok"
