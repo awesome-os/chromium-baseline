@@ -104,8 +104,8 @@ export function validateStageConfig(config: AtomicStageConfig): void {
       throw new Error(`Duplicate or empty shard id: "${shard.id}"`);
     }
     ids.add(shard.id);
-    if (!Number.isFinite(shard.timeoutMinutes) || shard.timeoutMinutes <= 0 || shard.timeoutMinutes > 60) {
-      throw new Error(`Shard "${shard.id}" timeoutMinutes must be in (0, 60] for small resumable runs`);
+    if (!Number.isFinite(shard.timeoutMinutes) || shard.timeoutMinutes <= 0 || shard.timeoutMinutes > 240) {
+      throw new Error(`Shard "${shard.id}" timeoutMinutes must be in (0, 240] matching workflow job cap`);
     }
   }
   for (const shard of config.shards) {

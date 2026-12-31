@@ -830,9 +830,11 @@ for attempt in range(1, 251):
         for line in add:
             f.write(line + "\n")
     print(f"[attempt {attempt}] ALLOWLISTED_DEAD_STUB {rel} -> {', '.join(add)}")
-print("Exceeded 24 dead-stub iterations", file=sys.stderr)
+print("Exceeded 250 dead-stub iterations", file=sys.stderr)
 sys.exit(1)
 PYEOF
+    NINJA_STEPS="$(ninja -C out/atomic -n "${NINJA_TARGET#//}" | wc -l)"
+    echo "NINJA_PREFLIGHT_OK shard=${SHARD_ID} steps=${NINJA_STEPS}"
     ninja -C out/atomic "${NINJA_TARGET#//}"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
