@@ -198,11 +198,16 @@ case "$STAGE" in
       echo "INSTALLED_SPIRV_TOOLS_HEADERS=ok"
     fi
     if [ ! -f /usr/include/vulkan/utility/vk_struct_helper.hpp ]; then
+      rm -rf /tmp/vk-hdr && git clone --depth 1 -q https://github.com/KhronosGroup/Vulkan-Headers.git /tmp/vk-hdr
+      sudo mkdir -p /usr/include/vulkan /usr/include/vk_video
+      sudo cp -a /tmp/vk-hdr/include/vulkan/. /usr/include/vulkan/
+      sudo cp -a /tmp/vk-hdr/include/vk_video/. /usr/include/vk_video/
+      rm -rf /tmp/vk-hdr
       rm -rf /tmp/vk-util && git clone --depth 1 -q https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git /tmp/vk-util
       sudo mkdir -p /usr/include/vulkan/utility
       sudo cp -a /tmp/vk-util/include/vulkan/utility/. /usr/include/vulkan/utility/
       rm -rf /tmp/vk-util
-      echo "INSTALLED_VK_UTILITY_HEADERS=ok"
+      echo "INSTALLED_VK_HEADERS_AND_UTILITY=ok"
     fi
     mkdir -p /tmp/tools /tmp/ch-src /tmp/src-in /tmp/deps-in /tmp/tu-out
     curl -fsSL "https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/latest" -o /tmp/tools/gn.zip
