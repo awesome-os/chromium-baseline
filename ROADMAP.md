@@ -1,0 +1,50 @@
+# Chromium Atomic Content Layer Roadmap (`160.0.8187.0`)
+
+Goal: build and publish **`libsectium_content.so`** as resumable, SHA-512-verified shards on **free GitHub Actions + GitHub Releases** (zero R2/S3/LAN, zero 100 GB local checkout).
+
+Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issues/26). See [`CHANGELOG.md`](./CHANGELOG.md) for verified milestones.
+
+> **Honesty flag:** `isNativeBrowser: false` until `stage3-link` (`libsectium_content.so`) links and passes smoke tests.
+
+---
+
+## Stage Overview
+
+| Stage | Status | Artifact / Details |
+| :--- | :--- | :--- |
+| `stage1a` Source Snapshot | ✅ Done | Release `atomic-src-160.0.8187.0_` (`src/` `515.22 MB` + `SHA512SUMS.txt` + `atomic-deps-manifest.json`) |
+| `stage1c` DEPS Mirror | ✅ Done | Release `atomic-deps-160.0.8187.0` (`144` assets; pinned `wuffs` fetched directly in `stage-runner.sh`) |
+| `stage1d` Pinned Toolchain | ✅ Done | Release `atomic-toolchain-160.0.8187.0` (`clang` `102 MB` + `rust` incl. Crubit `412 MB`) + 5 pinned LLVM sources |
+| `gn gen` | ✅ Done | `GN_GEN_OK` (~100k target resolutions cleared) |
+| `stage2-tu` (12 shards) | 🟡 In Progress (`2/12`) | Published in `atomic-tu-45445dc8-160.0.8187.0` |
+| `stage3-link` | ⏳ Pending | Link `libsectium_content.so` from published TU shards |
+
+---
+
+## `stage2-tu` Shard Checklist (`components/content-atomic/stage-shards.json`)
+
+| # | Shard | GN Target | Depends On | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `mojo` | `//mojo/public/cpp/bindings` | — | ✅ Published (`12.60 MiB` zstd, `[3038/3038]`) |
+| 2 | `base-net` | `//net` | `mojo` | ✅ Published (`22.39 MiB` zstd, `[4182/4182]`) |
+| 3 | `gpu-ipc` | `//gpu/ipc/service` | `mojo` | 🟡 Running (`52915466992`; previous run cleared `7939/10255`) |
+| 4 | `viz` | `//components/viz/service` | `gpu-ipc` | ⏳ Pending |
+| 5 | `cc` | `//cc` | `viz` | ⏳ Pending |
+| 6 | `blink-platform` | `//third_party/blink/renderer/platform` | `mojo`, `cc` | ⏳ Pending |
+| 7 | `blink-core-01` | `//third_party/blink/renderer/core:dom` | `blink-platform` | ⏳ Pending |
+| 8 | `blink-core-02` | `//third_party/blink/renderer/core:css` | `blink-platform` | ⏳ Pending |
+| 9 | `blink-core-03` | `//third_party/blink/renderer/core` | `blink-core-01`, `blink-core-02` | ⏳ Pending |
+| 10 | `blink-modules` | `//third_party/blink/renderer/modules` | `blink-core-03` | ⏳ Pending |
+| 11 | `content-01` | `//content/common` | `base-net`, `blink-modules` | ⏳ Pending |
+| 12 | `content-02` | `//content/browser` | `content-01` | ⏳ Pending |
+
+---
+
+## Independent Shared Leaf Libraries ([`awesome-os/cap-core-libs`](https://github.com/awesome-os/cap-core-libs))
+
+Instead of relying solely on apt system libs for `use_system_* = true`, core C/C++ leaf libraries are built independently with `clang`/`lld`, stripped, `pkg-config`-verified, and published with `SHA512SUMS.txt` so Chromium, `node-b8g`, Skia/Dawn, and UGDF share one up-to-date prefix via `PKG_CONFIG_PATH`:
+
+- **Tier 1 (✅ Published `tier1-latest`, `1.23 MiB`):** `expat 2.6.4`, `brotli 1.1.0`, `libwebp 1.5.0`, `libjpeg-turbo 3.1.0`
+- **Tier 2 (🟡 Building):** `libpng 1.6.45`, `freetype 2.13.3`, `harfbuzz 10.2.0`
+- **Tier 3 (⏳ Planned):** `zlib-ng` (`--zlib-compat` ABI check)
+- **Next:** wire `PKG_CONFIG_PATH` opt-in into `components/content-atomic/stage-runner.sh` with instant rollback to apt system libs.
