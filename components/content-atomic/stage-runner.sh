@@ -476,7 +476,8 @@ if os.path.exists(dawn_deps):
       "third_party/libc++abi/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi.git|53d9d9a264e0f2526e6dd8f2eba3a0d6cb2c3d2f" \
       "third_party/libunwind/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libunwind.git|9e44ea2ff4f53a60c2a3d2b6f511d7bab9ab12f0" \
       "third_party/llvm-libc/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git|4c5b14098904138a9af36e20599c7acc623df658" \
-      "third_party/compiler-rt/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt.git|708cba4f408fb070ee7ce6fc2e6e36315ca6b70a"
+      "third_party/compiler-rt/src|https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt.git|708cba4f408fb070ee7ce6fc2e6e36315ca6b70a" \
+      "third_party/wuffs/src|https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git|3bbda65fd6e7266f6cd80bc48f0c7ebce4e8f24b"
     do
       IFS='|' read -r rel url sha <<< "$pair"
       if [ ! -d "/tmp/ch-src/${rel}/src" ]; then
