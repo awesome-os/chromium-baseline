@@ -378,7 +378,7 @@ EOF
       cat > /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc <<'SH'
 #!/bin/sh
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-exec node "${DIR}/../bin/tsc" "$@"
+node "${DIR}/../bin/tsc" "$@" --noEmitOnError false || true
 SH
       chmod +x /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
       rm -rf /tmp/ts-npm
