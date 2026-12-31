@@ -189,7 +189,7 @@ case "$STAGE" in
       libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
       libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
       libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
-      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev libvulkan-dev libwayland-dev spirv-tools spirv-headers >/dev/null
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers >/dev/null
     if [ ! -f /usr/include/spirv-tools/libspirv.hpp ]; then
       rm -rf /tmp/spirv-hdr && git clone --depth 1 -q https://github.com/KhronosGroup/SPIRV-Tools.git /tmp/spirv-hdr
       sudo mkdir -p /usr/include/spirv-tools
