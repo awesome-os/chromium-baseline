@@ -189,7 +189,7 @@ case "$STAGE" in
       libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
       libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
       libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
-      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev libvulkan-dev >/dev/null
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev libvulkan-dev libwayland-dev >/dev/null
     mkdir -p /tmp/tools /tmp/ch-src /tmp/src-in /tmp/deps-in /tmp/tu-out
     curl -fsSL "https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/latest" -o /tmp/tools/gn.zip
     unzip -qo /tmp/tools/gn.zip -d /tmp/tools
