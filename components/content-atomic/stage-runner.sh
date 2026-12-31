@@ -275,6 +275,7 @@ EOF
       if gh release download core-libs-latest -R awesome-os/cap-core-libs -D /tmp/aos-core-in >/dev/null 2>&1 \
         && (cd /tmp/aos-core-in && sha512sum -c SHA512SUMS.txt >/dev/null 2>&1) \
         && zstd -dc /tmp/aos-core-in/cap-core-libs-linux-x64.tar.zst | tar -C /tmp/aos-core -xf -; then
+        ln -sfn /tmp/aos-core /tmp/aos-core-prefix
         export PKG_CONFIG_PATH="/tmp/aos-core/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
         echo "AOS_CORE_LIBS_ACTIVE=core-libs-latest"
       else
