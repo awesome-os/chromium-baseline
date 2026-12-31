@@ -189,7 +189,7 @@ case "$STAGE" in
       libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
       libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
       libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
-      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers >/dev/null
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers gperf >/dev/null
     if [ ! -f /usr/include/spirv-tools/libspirv.hpp ]; then
       rm -rf /tmp/spirv-hdr && git clone --depth 1 -q https://github.com/KhronosGroup/SPIRV-Tools.git /tmp/spirv-hdr
       sudo mkdir -p /usr/include/spirv-tools
@@ -451,6 +451,8 @@ EOF
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
     mkdir -p /tmp/ch-src/third_party/dawn/tools/golang/linux-amd64/bin
     ln -sf "$(command -v go)" /tmp/ch-src/third_party/dawn/tools/golang/linux-amd64/bin/go
+    mkdir -p /tmp/ch-src/third_party/gperf/cipd/bin
+    ln -sf "$(command -v gperf)" /tmp/ch-src/third_party/gperf/cipd/bin/gperf
     printf '// Allowed by Awesome-OS atomic stage-runner.sh (runner Node version)\n' > /tmp/ch-src/third_party/node/check_version.js
     mkdir -p /tmp/ch-src/third_party/node/node_modules/eslint/bin /tmp/ch-src/third_party/node/node_modules/stylelint/bin /tmp/ch-src/third_party/node/node_modules/prettier/bin
     printf '// Skipped by Awesome-OS atomic stage-runner.sh (WebUI lint only)\n' > /tmp/ch-src/third_party/node/node_modules/eslint/bin/eslint
