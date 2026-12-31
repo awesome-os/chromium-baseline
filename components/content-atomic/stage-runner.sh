@@ -313,11 +313,29 @@ EOF
     echo 'group("typ") {}' > /tmp/ch-src/third_party/catapult/third_party/typ/BUILD.gn
     cat > /tmp/ch-src/build/atomic_touch.py <<'PYEOF'
 import os, sys
+EMPTY_GRD = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<grit latest_public_release="0" current_release="1" output_all_resource_defines="false">\n'
+    '  <outputs/>\n'
+    '  <release seq="1">\n'
+    '    <includes/>\n'
+    '    <structures/>\n'
+    '  </release>\n'
+    '</grit>\n'
+)
+EMPTY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>\n'
 for p in sys.argv[1:]:
     d = os.path.dirname(p)
     if d:
         os.makedirs(d, exist_ok=True)
-    open(p, "a").close()
+    if p.endswith(".grd") and (not os.path.exists(p) or os.path.getsize(p) == 0):
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(EMPTY_GRD)
+    elif p.endswith(".svg") and (not os.path.exists(p) or os.path.getsize(p) == 0):
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(EMPTY_SVG)
+    else:
+        open(p, "a").close()
 PYEOF
     cat > /tmp/ch-src/third_party/vulkan-loader/src/BUILD.gn <<'EOF'
 action("libvulkan") {
