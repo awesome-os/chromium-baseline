@@ -372,9 +372,22 @@ EOF
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
     if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
       mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
-      (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript >/dev/null 2>&1 || true)
+      (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript@5 >/dev/null 2>&1 || true)
       cp -a /tmp/ts-npm/node_modules/typescript/lib/. /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/
       ln -sf /tmp/ts-npm/node_modules/.bin/tsc /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc
+      python3 -c '
+import os, re
+for root in ("/tmp/ch-src/tools/typescript", "/tmp/ch-src/third_party/typescript"):
+    if not os.path.isdir(root): continue
+    for dp, _, fns in os.walk(root):
+        for fn in fns:
+            if not fn.endswith((".gni", ".gn", ".py", ".json")): continue
+            txt = open(os.path.join(dp, fn), errors="ignore").read()
+            for m in re.findall(r"(lib\.[a-zA-Z0-9._-]+\.d\.ts)", txt):
+                fp = os.path.join("/tmp/ch-src/third_party/typescript/linux-amd64/src/lib", m)
+                if not os.path.exists(fp):
+                    open(fp, "a").close()
+'
       echo "LINKED_TYPESCRIPT_TSC=ok"
     fi
 
