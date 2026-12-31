@@ -415,6 +415,32 @@ for rel in ("third_party/protobuf/proto_library.gni", "third_party/lit/v3_0/BUIL
 '
     fi
 
+    # Fetch pinned Dawn OpenGL-Registry / EGL-Registry XMLs if missing (used by opengl_loader_gen)
+    python3 -c '
+import os, re, subprocess
+dawn_deps = "/tmp/ch-src/third_party/dawn/DEPS"
+if os.path.exists(dawn_deps):
+    txt = open(dawn_deps).read()
+    for rel, pat in (
+        ("third_party/dawn/third_party/OpenGL-Registry/src", r"OpenGL-Registry(?:\.git)?@([0-9a-f]{40})"),
+        ("third_party/dawn/third_party/EGL-Registry/src", r"EGL-Registry(?:\.git)?@([0-9a-f]{40})"),
+    ):
+        dest = os.path.join("/tmp/ch-src", rel)
+        if os.path.isdir(dest) and os.listdir(dest):
+            continue
+        m = re.search(pat, txt)
+        if not m:
+            continue
+        sha = m.group(1)
+        url = "https://chromium.googlesource.com/external/github.com/KhronosGroup/" + ("OpenGL-Registry" if "OpenGL" in rel else "EGL-Registry") + ".git"
+        os.makedirs(dest, exist_ok=True)
+        subprocess.run(["git", "-C", dest, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", dest, "remote", "add", "origin", url], check=True)
+        subprocess.run(["git", "-C", dest, "fetch", "--depth", "1", "-q", "origin", sha], check=True)
+        subprocess.run(["git", "-C", dest, "checkout", "-q", "FETCH_HEAD"], check=True)
+        print(f"FETCHED_DAWN_REG {rel}@{sha[:8]}")
+'
+
     # Populate gpu/webgpu/DAWN_VERSION from pinned dawn_revision in DEPS
     if [ ! -f /tmp/ch-src/gpu/webgpu/DAWN_VERSION ]; then
       DAWN_SHA="$(python3 -c "import re; s=open('/tmp/ch-src/DEPS').read(); m=re.search(r\"'dawn_revision':\s*'([0-9a-f]{40})'\", s); print(m.group(1) if m else '0'*40)" 2>/dev/null || echo '0000000000000000000000000000000000000000')"
