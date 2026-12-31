@@ -394,22 +394,24 @@ for root in ("/tmp/ch-src/tools/typescript", "/tmp/ch-src/third_party/typescript
     # Install the 5 npm packages required by proto_library.gni generate_typescript inputs
     if [ ! -f /tmp/ch-src/third_party/node/node_modules/ts-proto/protoc-gen-ts_proto ]; then
       mkdir -p /tmp/ch-src/third_party/node/node_modules /tmp/buf-npm
-      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf case-anything ts-poet ts-proto-descriptors ts-proto >/dev/null 2>&1 || true)
+      (cd /tmp/buf-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent @bufbuild/protobuf case-anything ts-poet ts-proto-descriptors ts-proto lit >/dev/null 2>&1 || true)
       if [ -d /tmp/buf-npm/node_modules ]; then
         cp -a /tmp/buf-npm/node_modules/. /tmp/ch-src/third_party/node/node_modules/
         echo "INSTALLED_TS_PROTO_DEPS=ok"
       fi
       rm -rf /tmp/buf-npm
-      # Ensure every exact node_modules path referenced in proto_library.gni exists
+      # Ensure every exact node_modules path referenced in proto_library.gni and lit/v3_0/BUILD.gn exists
       python3 -c '
 import os, re
-p = "/tmp/ch-src/third_party/protobuf/proto_library.gni"
-if os.path.exists(p):
-    for m in re.findall(r"\"//(third_party/node/node_modules/[^\"]+)\"", open(p).read()):
-        fp = os.path.join("/tmp/ch-src", m)
-        if not os.path.exists(fp):
-            os.makedirs(os.path.dirname(fp), exist_ok=True)
-            open(fp, "a").close()
+for rel in ("third_party/protobuf/proto_library.gni", "third_party/lit/v3_0/BUILD.gn"):
+    p = os.path.join("/tmp/ch-src", rel)
+    if os.path.exists(p):
+        txt = open(p).read()
+        for m in re.findall(r"\"//(third_party/node/node_modules/[^\"]+)\"", txt):
+            fp = os.path.join("/tmp/ch-src", m)
+            if not os.path.exists(fp):
+                os.makedirs(os.path.dirname(fp), exist_ok=True)
+                open(fp, "a").close()
 '
     fi
 
