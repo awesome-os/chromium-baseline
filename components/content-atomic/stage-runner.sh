@@ -371,8 +371,10 @@ EOF
     mkdir -p /tmp/ch-src/third_party/node/linux/node-linux-x64/bin
     ln -sf "$(command -v node)" /tmp/ch-src/third_party/node/linux/node-linux-x64/bin/node
     printf '// Allowed by Awesome-OS atomic stage-runner.sh (runner Node version)\n' > /tmp/ch-src/third_party/node/check_version.js
-    mkdir -p /tmp/ch-src/third_party/node/node_modules/eslint/bin
+    mkdir -p /tmp/ch-src/third_party/node/node_modules/eslint/bin /tmp/ch-src/third_party/node/node_modules/stylelint/bin /tmp/ch-src/third_party/node/node_modules/prettier/bin
     printf '// Skipped by Awesome-OS atomic stage-runner.sh (WebUI lint only)\n' > /tmp/ch-src/third_party/node/node_modules/eslint/bin/eslint
+    printf '// Skipped by Awesome-OS atomic stage-runner.sh (WebUI lint only)\n' > /tmp/ch-src/third_party/node/node_modules/stylelint/bin/stylelint.mjs
+    printf '// Skipped by Awesome-OS atomic stage-runner.sh (WebUI lint only)\n' > /tmp/ch-src/third_party/node/node_modules/prettier/bin/prettier.cjs
     if [ ! -e /tmp/ch-src/third_party/typescript/linux-amd64/src/lib/tsc ]; then
       mkdir -p /tmp/ch-src/third_party/typescript/linux-amd64/src/lib /tmp/ts-npm
       (cd /tmp/ts-npm && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund --silent typescript@5 >/dev/null 2>&1 || true)
