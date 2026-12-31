@@ -45,6 +45,6 @@ Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issu
 Instead of relying solely on apt system libs for `use_system_* = true`, core C/C++ leaf libraries are built independently with `clang`/`lld`, stripped, `pkg-config`-verified, and published with `SHA512SUMS.txt` so Chromium, `node-b8g`, Skia/Dawn, and UGDF share one up-to-date prefix via `PKG_CONFIG_PATH`:
 
 - **Tier 1 (✅ Published `tier1-latest`, `1.23 MiB`):** `expat 2.6.4`, `brotli 1.1.0`, `libwebp 1.5.0`, `libjpeg-turbo 3.1.0`
-- **Tier 2 (🟡 Building):** `libpng 1.6.45`, `freetype 2.13.3`, `harfbuzz 10.2.0`
-- **Tier 3 (⏳ Planned):** `zlib-ng` (`--zlib-compat` ABI check)
-- **Next:** wire `PKG_CONFIG_PATH` opt-in into `components/content-atomic/stage-runner.sh` with instant rollback to apt system libs.
+- **Tier 2 (✅ Published `core-libs-latest`, `2.74 MiB` total):** `libpng 1.6.45`, `freetype 2.13.3`, `harfbuzz 10.2.0`
+- **Tier 3 (🟡 Building):** `zlib-ng 2.2.4` (`-DZLIB_COMPAT=ON`)
+- **Wired into `stage-runner.sh`:** downloads `core-libs-latest`, verifies `SHA512SUMS.txt`, and prepends `PKG_CONFIG_PATH=/tmp/aos-core/lib/pkgconfig` (with automatic fallback to apt system libs; opt out with `USE_AOS_CORE_LIBS=0`).

@@ -268,6 +268,21 @@ EOF
     printf 'LASTCHANGE=0000000000000000000000000000000000000000-refs/tags/%s\nLASTCHANGE_YEAR=2026\n' "$MILESTONE" > /tmp/ch-src/build/util/LASTCHANGE
     printf '%s\n' "$(date +%s)" > /tmp/ch-src/build/util/LASTCHANGE.committime
 
+    # Opt-in: prefer Awesome-OS cap-core-libs (Tier 1+2+3) via PKG_CONFIG_PATH with automatic apt fallback
+    if [ "${USE_AOS_CORE_LIBS:-1}" = "1" ]; then
+      rm -rf /tmp/aos-core-in /tmp/aos-core
+      mkdir -p /tmp/aos-core-in /tmp/aos-core
+      if gh release download core-libs-latest -R awesome-os/cap-core-libs -D /tmp/aos-core-in >/dev/null 2>&1 \
+        && (cd /tmp/aos-core-in && sha512sum -c SHA512SUMS.txt >/dev/null 2>&1) \
+        && zstd -dc /tmp/aos-core-in/cap-core-libs-linux-x64.tar.zst | tar -C /tmp/aos-core -xf -; then
+        export PKG_CONFIG_PATH="/tmp/aos-core/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+        echo "AOS_CORE_LIBS_ACTIVE=core-libs-latest"
+      else
+        echo "AOS_CORE_LIBS_FALLBACK=system-apt"
+      fi
+      rm -rf /tmp/aos-core-in
+    fi
+
     # 4. Run real gn gen with trimmed args (strip comments, blanks, and cc_wrapper)
     mkdir -p /tmp/ch-src/third_party/cpython3/host/bin /tmp/ch-src/chromeos/components/libsegmentation /tmp/ch-src/chromeos/dbus/config /tmp/ch-src/third_party/catapult/tracing/tracing /tmp/ch-src/third_party/catapult/telemetry /tmp/ch-src/third_party/catapult/third_party/typ /tmp/ch-src/third_party/devtools-frontend/src/scripts/build/typescript /tmp/ch-src/third_party/chromium-bidi/src /tmp/ch-src/net/data/ssl/chrome_root_store /tmp/ch-src/third_party/vulkan-headers/src /tmp/ch-src/third_party/vulkan-loader/src /tmp/ch-src/third_party/vulkan-validation-layers/src /tmp/ch-src/third_party/vulkan-utility-libraries/src /tmp/ch-src/third_party/vulkan-tools/src /tmp/ch-src/third_party/spirv-headers/src /tmp/ch-src/third_party/spirv-tools/src /tmp/ch-src/third_party/glslang/src /tmp/ch-src/third_party/pdfium /tmp/ch-src/third_party/nasm /tmp/ch-src/tools/perf/chrome_telemetry_build /tmp/ch-src/components/test/data/update_client/puffin_patch_test /tmp/ch-src/chromeos/ash/experiences/arc/input_overlay/resources /tmp/ch-src/ash/ambient/resources /tmp/ch-src/chrome/test /tmp/ch-src/chrome/browser/pdf /tmp/ch-src/chrome/browser/extensions/api/pdf_viewer_private /tmp/ch-src/chrome/browser/ui/webui/print_preview
     echo "use_libsegmentation = false" > /tmp/ch-src/chromeos/components/libsegmentation/buildflags.gni
