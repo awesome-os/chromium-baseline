@@ -585,6 +585,46 @@ if os.path.exists(dawn_deps):
         echo "FETCHED_PINNED ${rel}@${sha:0:8}"
       fi
     done
+    # Fetch pinned xnnpack + tiny companion repos from DEPS if missing (needed by viz/tflite/webnn)
+    python3 -c '
+import os, re, subprocess
+deps_txt = open("/tmp/ch-src/DEPS").read()
+vars_map = dict(re.findall(r"\x27([a-zA-Z0-9_]+)\x27:\s*\x27([^\x27]+)\x27", deps_txt))
+def resolve_expr(expr):
+    expr = re.sub(r"Var\(\x27([^\x27]+)\x27\)", lambda m: "\x27" + vars_map.get(m.group(1), "") + "\x27", expr)
+    parts = re.findall(r"\x27([^\x27]*)\x27", expr)
+    return "".join(parts)
+for rel in [
+    "third_party/xnnpack/src",
+    "third_party/pthreadpool/src",
+    "third_party/cpuinfo/src",
+    "third_party/fp16/src",
+    "third_party/fxdiv/src",
+]:
+    dest = os.path.join("/tmp/ch-src", rel)
+    if os.path.isdir(dest) and os.listdir(dest):
+        continue
+    m = re.search(rf"\x27src/{re.escape(rel)}\x27:\s*([^\n,]+)", deps_txt)
+    if not m:
+        print(f"SKIP_DEPS_NOT_FOUND {rel}")
+        continue
+    spec = resolve_expr(m.group(1))
+    if "@" not in spec:
+        print(f"SKIP_DEPS_NO_SHA {rel} spec={spec}")
+        continue
+    url, sha = spec.rsplit("@", 1)
+    if url.startswith("/"):
+        url = "https://chromium.googlesource.com" + url
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        print(f"SKIP_DEPS_BAD_SHA {rel} sha={sha}")
+        continue
+    os.makedirs(dest, exist_ok=True)
+    subprocess.run(["git", "-C", dest, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", dest, "remote", "add", "origin", url], check=True)
+    subprocess.run(["git", "-C", dest, "fetch", "--depth", "1", "-q", "origin", sha], check=True)
+    subprocess.run(["git", "-C", dest, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
+    print(f"FETCHED_DEPS {rel}@{sha[:8]}")
+'
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false use_kerberos=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
