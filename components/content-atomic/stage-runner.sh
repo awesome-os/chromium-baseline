@@ -189,7 +189,7 @@ case "$STAGE" in
       libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libgbm-dev \
       libasound2-dev libpci-dev libexpat1-dev libfreetype6-dev libharfbuzz-dev \
       libfontconfig1-dev libpng-dev libjpeg-dev libwebp-dev libbrotli-dev \
-      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers >/dev/null
+      zlib1g-dev libatspi2.0-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libvulkan-dev libwayland-dev libgl-dev libglx-dev libegl-dev libgles-dev spirv-tools spirv-headers >/dev/null
     if [ ! -f /usr/include/spirv-tools/libspirv.hpp ]; then
       rm -rf /tmp/spirv-hdr && git clone --depth 1 -q https://github.com/KhronosGroup/SPIRV-Tools.git /tmp/spirv-hdr
       sudo mkdir -p /usr/include/spirv-tools
@@ -377,7 +377,21 @@ struct EmptySignerKeyMap {
 };
 constexpr EmptySignerKeyMap kSignerKeys{};
 EOF
-    printf 'group("vulkan_headers_no_defines") {}\nconfig("vulkan_headers_config") {}\nsource_set("vulkan_headers") {}\n' > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn
+    cat > /tmp/ch-src/third_party/vulkan-headers/src/BUILD.gn <<'EOF'
+group("vulkan_headers_no_defines") {}
+config("vulkan_headers_config") {
+  if (is_linux || is_chromeos) {
+    defines = [
+      "VK_USE_PLATFORM_WAYLAND_KHR",
+      "VK_USE_PLATFORM_XCB_KHR",
+      "VK_USE_PLATFORM_XLIB_KHR",
+    ]
+  }
+}
+source_set("vulkan_headers") {
+  public_configs = [ ":vulkan_headers_config" ]
+}
+EOF
     printf 'group("vulkan_validation_layers") {}\n' > /tmp/ch-src/third_party/vulkan-validation-layers/src/BUILD.gn
     printf 'group("VkICD_mock_icd") {}\ngroup("vulkan_tools") {}\n' > /tmp/ch-src/third_party/vulkan-tools/src/BUILD.gn
     printf 'source_set("vulkan_layer_settings") {}\n' > /tmp/ch-src/third_party/vulkan-utility-libraries/src/BUILD.gn
