@@ -16,7 +16,7 @@ Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issu
 | `stage1c` DEPS Mirror | ✅ Done | Release `atomic-deps-160.0.8187.0` (`144` assets; pinned `wuffs` fetched directly in `stage-runner.sh`) |
 | `stage1d` Pinned Toolchain | ✅ Done | Release `atomic-toolchain-160.0.8187.0` (`clang` `102 MB` + `rust` incl. Crubit `412 MB`) + 5 pinned LLVM sources |
 | `gn gen` | ✅ Done | `GN_GEN_OK` (~100k target resolutions cleared) |
-| `stage2-tu` (12 shards) | 🟡 In Progress (`5/12`) | Published in `atomic-tu-45445dc8-160.0.8187.0` |
+| `stage2-tu` (12 shards) | 🟡 In Progress (`7/12`) | Published in `atomic-tu-45445dc8-160.0.8187.0` |
 | `stage3-link` | ⏳ Pending | Link `libsectium_content.so` from published TU shards |
 
 ---
@@ -30,9 +30,9 @@ Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issu
 | 3 | `gpu-ipc` | `//gpu/ipc/service` | `mojo` | ✅ Published (`52.92 MiB` zstd, `[10255/10255]`) |
 | 4 | `viz` | `//components/viz/service` | `gpu-ipc` | ✅ Published (`90.82 MiB` zstd, `[18753/18753]`) |
 | 5 | `cc` | `//cc` | `viz` | ✅ Published (`75.69 MiB` zstd, `[15747/15747]`) |
-| 6 | `blink-platform` | `//third_party/blink/renderer/platform` | `mojo`, `cc` | 🟡 Running |
-| 7 | `blink-core-01` | `//third_party/blink/renderer/core:dom` | `blink-platform` | ⏳ Pending |
-| 8 | `blink-core-02` | `//third_party/blink/renderer/core:css` | `blink-platform` | ⏳ Pending |
+| 6 | `blink-platform` | `//third_party/blink/renderer/platform` | `mojo`, `cc` | ✅ Published (`121.46 MiB` zstd, `[20978/20978]`) |
+| 7 | `blink-core-01` | `//third_party/blink/renderer/core:all_generators` | `blink-platform` | ✅ Green (`8m23s`, codegen-only `gen/`) |
+| 8 | `blink-core-02` | `//third_party/blink/renderer/core:core_hot` | `blink-platform` | 🟡 Running (`53199823353`) |
 | 9 | `blink-core-03` | `//third_party/blink/renderer/core` | `blink-core-01`, `blink-core-02` | ⏳ Pending |
 | 10 | `blink-modules` | `//third_party/blink/renderer/modules` | `blink-core-03` | ⏳ Pending |
 | 11 | `content-01` | `//content/common` | `base-net`, `blink-modules` | ⏳ Pending |
