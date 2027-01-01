@@ -315,7 +315,7 @@ EOF
 import os, sys
 EMPTY_GRD = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
-    '<grit latest_public_release="0" current_release="1" output_all_resource_defines="false">\n'
+    '<grit latest_public_release="0" current_release="1">\n'
     '  <outputs/>\n'
     '  <release seq="1">\n'
     '    <includes/>\n'
