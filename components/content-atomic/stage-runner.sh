@@ -716,6 +716,29 @@ for rel in [
     subprocess.run(["git", "-C", dest, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
     print(f"FETCHED_DEPS {rel}@{sha[:8]}")
 '
+    # Fetch pinned GCS third_party/llvm-libclang tarball (needed by V8 gen/v8/metagen/layouts.json)
+    if [ ! -f /tmp/ch-src/third_party/llvm-libclang/bindings/python/clang/cindex.py ]; then
+      python3 -c '
+import hashlib, os, re, subprocess, tarfile, urllib.request
+deps_txt = open("/tmp/ch-src/DEPS").read()
+m = re.search(r"\x27src/third_party/llvm-libclang\x27:\s*\{(.*?)\n  \}", deps_txt, re.S)
+if not m:
+    raise SystemExit("ERROR: src/third_party/llvm-libclang not found in DEPS")
+block = m.group(1)
+om = re.search(r"(Linux_x64/rust-libclang-[^\x27]+\.tar\.xz)", block)
+if not om:
+    raise SystemExit("ERROR: Linux_x64 rust-libclang object_name not found in DEPS")
+obj = om.group(1)
+url = f"https://commondatastorage.googleapis.com/chromium-browser-clang/{obj}"
+tmp = "/tmp/rust-libclang.tar.xz"
+urllib.request.urlretrieve(url, tmp)
+dest = "/tmp/ch-src/third_party/llvm-libclang"
+os.makedirs(dest, exist_ok=True)
+subprocess.run(["tar", "-C", dest, "-xJf", tmp], check=True)
+os.remove(tmp)
+print(f"FETCHED_GCS third_party/llvm-libclang {obj}")
+'
+    fi
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false use_kerberos=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
