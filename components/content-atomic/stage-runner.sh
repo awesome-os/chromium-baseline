@@ -739,6 +739,18 @@ os.remove(tmp)
 print(f"FETCHED_GCS third_party/llvm-libclang {obj}")
 '
     fi
+    # Patch V8 metagen compile_flags.py to pass --root-target so gn desc does not load dead //BUILD.gn targets
+    python3 -c '
+p = "/tmp/ch-src/v8/tools/metagen/compile_flags.py"
+import os
+if os.path.exists(p):
+    txt = open(p).read()
+    old = "gn, \"desc\", \"-q\", \"--root=\" + source_root, tmp_dir, target_label,"
+    new = "gn, \"desc\", \"-q\", \"--root=\" + source_root, \"--root-target=\" + target_label.split(\"(\")[0], tmp_dir, target_label,"
+    if old in txt and "--root-target=" not in txt:
+        open(p, "w").write(txt.replace(old, new, 1))
+        print("PATCHED_V8_METAGEN_ROOT_TARGET=ok")
+'
     ARGS="$(grep -vE '^\s*(#|$)|cc_wrapper' components/content-atomic/atomic-content.gn | tr '\n' ' ')"
     EXTRA="is_clang=true clang_use_chrome_plugins=false use_sysroot=false enable_rust=true use_custom_libcxx=true media_use_ffmpeg=false use_gtk=false use_qt5=false use_qt6=false use_vaapi=false use_v4l2_codec=false use_kerberos=false enable_supervised_users=true enable_background_mode=true enable_printing=true"
     echo "GN_ARGS: ${ARGS} ${EXTRA}"
@@ -895,6 +907,10 @@ PYEOF
     if [ "$SHARD_ID" = "viz" ]; then
       ninja -C out/atomic gen/third_party/blink/public/resources/inspector_overlay_resources.pak
       echo "GRIT_INSPECTOR_SMOKE_OK"
+    fi
+    if [ "$SHARD_ID" = "blink-platform" ]; then
+      ninja -C out/atomic gen/v8/metagen/instance-types.h
+      echo "V8_METAGEN_SMOKE_OK"
     fi
     ninja -C out/atomic "${NINJA_TARGET#//}"
 
