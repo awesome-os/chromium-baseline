@@ -931,9 +931,24 @@ PYEOF
       echo "GRIT_INSPECTOR_SMOKE_OK"
     fi
     if [ "$SHARD_ID" = "blink-platform" ]; then
+      if [ ! -f /tmp/ch-src/chromeos/constants/chromeos_features.h ]; then
+        rm -rf /tmp/cr-const
+        git init -q /tmp/cr-const
+        git -C /tmp/cr-const remote add origin https://github.com/chromium/chromium.git
+        git -C /tmp/cr-const sparse-checkout init --cone
+        git -C /tmp/cr-const sparse-checkout set chromeos/constants
+        git -C /tmp/cr-const fetch --depth 1 --filter=blob:none -q origin "refs/tags/${MILESTONE}:refs/tags/${MILESTONE}"
+        git -C /tmp/cr-const checkout -q "refs/tags/${MILESTONE}"
+        mkdir -p /tmp/ch-src/chromeos/constants
+        cp -a /tmp/cr-const/chromeos/constants/. /tmp/ch-src/chromeos/constants/
+        rm -rf /tmp/cr-const
+      fi
+      test -f /tmp/ch-src/chromeos/constants/chromeos_features.h && echo "CHROMEOS_CONSTANTS_OK"
       ninja -C out/atomic gen/v8/metagen/instance-types.h
       echo "V8_METAGEN_SMOKE_OK"
       test -f /tmp/ch-src/third_party/cros_system_api/dbus/service_constants.h && echo "CROS_SYSTEM_API_OK"
+      ninja -C out/atomic obj/device/bluetooth/bluetooth/bluetooth_adapter_bluez.o
+      echo "BLUETOOTH_BLUEZ_SMOKE_OK"
     fi
     ninja -C out/atomic "${NINJA_TARGET#//}"
 
