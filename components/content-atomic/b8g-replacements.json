@@ -1,0 +1,55 @@
+{
+  "schema": "awesome-os/b8g-replacements/v1",
+  "description": "Upstream Chromium third_party subsystems that the atomic content build drops or stubs, each mapped to the B8G component that owns the replacement.",
+  "replacements": [
+    {
+      "upstream": "third_party/google_benchmark",
+      "b8g": "b8g_benchmarks",
+      "repo": "https://github.com/awesome-os/b8g-benchmarks",
+      "status": "active",
+      "role": "Strict ISO C11 microbenchmark harness and receipt generator."
+    },
+    {
+      "upstream": "third_party/dawn/third_party/webgpu-cts",
+      "b8g": "b8g_webgpu_cts",
+      "repo": null,
+      "status": "planned",
+      "role": "WebGPU/SPIR-V conformance and differential suite."
+    },
+    {
+      "upstream": "third_party/test_fonts",
+      "b8g": "b8g_test_fonts",
+      "repo": null,
+      "status": "planned",
+      "role": "Small deterministic open-license font fixtures."
+    },
+    {
+      "upstream": "third_party/devtools-frontend",
+      "b8g": "b8g_devtools",
+      "repo": null,
+      "status": "planned",
+      "role": "Lightweight inspector and trace viewer."
+    },
+    {
+      "upstream": "third_party/catapult",
+      "b8g": "b8g_telemetry",
+      "repo": null,
+      "status": "planned",
+      "role": "Local-only trace, energy and cold-start collector."
+    },
+    {
+      "upstream": "third_party/updater",
+      "b8g": "b8g_updater",
+      "repo": null,
+      "status": "planned",
+      "role": "Content-addressed self-updater."
+    },
+    {
+      "upstream": "net/data/ssl/chrome_root_store",
+      "b8g": "b8g_root_store",
+      "repo": null,
+      "status": "planned",
+      "role": "Pinned, verified CA trust bundle."
+    }
+  ]
+}

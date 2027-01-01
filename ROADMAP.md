@@ -48,3 +48,20 @@ Instead of relying solely on apt system libs for `use_system_* = true`, core C/C
 - **Tier 2 (✅ Published `core-libs-latest`):** `libpng 1.6.45`, `freetype 2.13.3`, `harfbuzz 12.3.2`
 - **Tier 3 (✅ Published `core-libs-latest`, `2.91 MiB` total):** `zlib-ng 2.2.4` (`-DZLIB_COMPAT=ON`)
 - **Wired into `stage-runner.sh`:** downloads `core-libs-latest`, verifies `SHA512SUMS.txt`, and prepends `PKG_CONFIG_PATH=/tmp/aos-core/lib/pkgconfig` (with automatic fallback to apt system libs; opt out with `USE_AOS_CORE_LIBS=0`).
+
+
+---
+
+## B8G Enterprise Replacements
+
+Upstream Chromium subsystems that the atomic content build drops or stubs are tracked in [`components/content-atomic/b8g-replacements.json`](./components/content-atomic/b8g-replacements.json). Each maps to a B8G-owned component. `stage1e-graph-plan` tags missing-input groups with the replacement that owns them (`[-> b8g_...]`).
+
+| Dropped upstream | B8G component | Status |
+| :--- | :--- | :--- |
+| `third_party/google_benchmark` | [`b8g_benchmarks`](https://github.com/awesome-os/b8g-benchmarks) | active |
+| `third_party/dawn/third_party/webgpu-cts` | `b8g_webgpu_cts` | planned |
+| `third_party/test_fonts` | `b8g_test_fonts` | planned |
+| `third_party/devtools-frontend` | `b8g_devtools` | planned |
+| `third_party/catapult` | `b8g_telemetry` | planned |
+| `third_party/updater` | `b8g_updater` | planned |
+| `net/data/ssl/chrome_root_store` | `b8g_root_store` | planned |

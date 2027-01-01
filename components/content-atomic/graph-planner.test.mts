@@ -133,3 +133,36 @@ test("planNinjaGraph splits large waves into buckets and keeps ownership disjoin
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("missing inputs under dropped upstreams are tagged with their B8G replacement", () => {
+  const root = mkdtempSync(join(tmpdir(), "graph-planner-b8g-"));
+  try {
+    write(
+      root,
+      "out/atomic/build.ninja",
+      [
+        "build obj/bench/x.o: cxx ../../third_party/google_benchmark/src/src/benchmark.cc",
+        "build obj/dawn/y.o: cxx ../../third_party/dawn/third_party/webgpu-cts/src/common/framework/data_cache.ts",
+        "build obj/dawn/z.o: cxx ../../third_party/dawn/src/dawn/missing_but_not_replaced.cc",
+        "build obj/fonts/f.o: cxx ../../third_party/test_fonts/test_fonts/Ahem.ttf",
+        "",
+      ].join("\n"),
+    );
+    const plan = planNinjaGraph({
+      outDir: join(root, "out", "atomic"),
+      srcDir: root,
+      rootTarget: "//content/browser",
+      libDirs: [],
+      tools: [],
+    });
+    const tag = (group: string): string | undefined =>
+      plan.audit.missingInputs.groups.find((g) => g.group === group)?.b8gReplacement;
+    assert.equal(tag("third_party/google_benchmark"), "b8g_benchmarks");
+    assert.equal(tag("third_party/test_fonts"), "b8g_test_fonts");
+    // dawn group holds both a replaced (webgpu-cts) and an unrelated missing file; samples are sorted,
+    // "third_party/dawn/src/..." sorts before "third_party/dawn/third_party/...", so both are in the sample list.
+    assert.equal(tag("third_party/dawn"), "b8g_webgpu_cts");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

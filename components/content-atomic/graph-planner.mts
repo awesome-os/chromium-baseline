@@ -10,7 +10,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { delimiter, join, posix, resolve } from "node:path";
+import { delimiter, dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export interface PlanOptions {
@@ -22,12 +22,14 @@ export interface PlanOptions {
   libDirs?: string[];
   tools?: string[];
   pathDirs?: string[];
+  b8gReplacementsPath?: string;
 }
 
 export interface MissingInputGroup {
   group: string;
   count: number;
   samples: string[];
+  b8gReplacement?: string;
 }
 
 export interface ComponentPlan {
@@ -199,6 +201,43 @@ function sha256(s: string): string {
   return createHash("sha256").update(s).digest("hex");
 }
 
+interface B8gReplacement {
+  upstream: string;
+  b8g: string;
+}
+
+function loadB8gReplacements(path: string): B8gReplacement[] {
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as { replacements?: unknown };
+    if (!Array.isArray(parsed.replacements)) return [];
+    const out: B8gReplacement[] = [];
+    for (const r of parsed.replacements as Array<Record<string, unknown>>) {
+      if (typeof r["upstream"] === "string" && typeof r["b8g"] === "string") {
+        out.push({ upstream: r["upstream"], b8g: r["b8g"] });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function stripUp(p: string): string {
+  return p.replace(/^(\.\.\/)+/, "");
+}
+
+function tagReplacement(g: MissingInputGroup, reps: B8gReplacement[]): string | undefined {
+  // Longest upstream prefix wins.
+  const sorted = [...reps].sort((a, b) => b.upstream.length - a.upstream.length);
+  for (const r of sorted) {
+    const up = r.upstream;
+    if (g.group === up) return r.b8g;
+    if (up.startsWith(g.group + "/") && g.samples.some((s) => stripUp(s).startsWith(up + "/"))) return r.b8g;
+    if (g.group.startsWith(up + "/")) return r.b8g;
+  }
+  return undefined;
+}
+
 export function planNinjaGraph(opts: PlanOptions): GraphPlan {
   const milestone = opts.milestone ?? "0.0.0";
   const maxPerBucket = opts.maxObjectsPerBucket ?? 2000;
@@ -230,6 +269,14 @@ export function planNinjaGraph(opts: PlanOptions): GraphPlan {
     .map(([group, arr]) => ({ group, count: arr.length, samples: arr.slice(0, 5) }))
     .sort((a, b) => b.count - a.count || a.group.localeCompare(b.group))
     .slice(0, 50);
+
+  const b8gReps = loadB8gReplacements(
+    opts.b8gReplacementsPath ?? join(dirname(fileURLToPath(import.meta.url)), "b8g-replacements.json"),
+  );
+  for (const g of groups) {
+    const tag = tagReplacement(g, b8gReps);
+    if (tag) g.b8gReplacement = tag;
+  }
 
   const libNames = new Set<string>();
   for (const e of edges) {
@@ -456,7 +503,10 @@ function summarize(plan: GraphPlan): string {
   }
   if (plan.audit.missingInputs.count > 0) {
     lines.push("MISSING_INPUT_GROUPS (top 20):");
-    for (const g of plan.audit.missingInputs.groups.slice(0, 20)) lines.push(`  ${g.group} x${g.count}  e.g. ${g.samples[0]}`);
+    for (const g of plan.audit.missingInputs.groups.slice(0, 20)) {
+      const tag = g.b8gReplacement ? ` [-> ${g.b8gReplacement}]` : "";
+      lines.push(`  ${g.group} x${g.count}${tag}  e.g. ${g.samples[0]}`);
+    }
   }
   if (plan.audit.missingLibs.length > 0) lines.push(`MISSING_LIBS: ${plan.audit.missingLibs.join(" ")}`);
   if (plan.audit.missingTools.length > 0) lines.push(`MISSING_TOOLS: ${plan.audit.missingTools.join(" ")}`);
