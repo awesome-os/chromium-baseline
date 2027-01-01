@@ -701,11 +701,12 @@ for rel in [
     "third_party/cpuinfo/src",
     "third_party/fp16/src",
     "third_party/fxdiv/src",
+    "third_party/cros_system_api",
 ]:
     dest = os.path.join("/tmp/ch-src", rel)
     if os.path.isdir(dest) and os.listdir(dest):
         continue
-    m = re.search(rf"\x27src/{re.escape(rel)}\x27:\s*([^\n,]+)", deps_txt)
+    m = re.search(rf"\x27src/{re.escape(rel)}\x27:\s*(?:\{{\s*\x27url\x27:\s*)?([^\n,]+)", deps_txt, re.S)
     if not m:
         print(f"SKIP_DEPS_NOT_FOUND {rel}")
         continue
@@ -932,6 +933,7 @@ PYEOF
     if [ "$SHARD_ID" = "blink-platform" ]; then
       ninja -C out/atomic gen/v8/metagen/instance-types.h
       echo "V8_METAGEN_SMOKE_OK"
+      test -f /tmp/ch-src/third_party/cros_system_api/dbus/service_constants.h && echo "CROS_SYSTEM_API_OK"
     fi
     ninja -C out/atomic "${NINJA_TARGET#//}"
 
