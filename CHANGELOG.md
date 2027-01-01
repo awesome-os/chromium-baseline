@@ -5,6 +5,7 @@ All notable verified milestones for `awesome-os/chromium-baseline` (Chromium `16
 See [`ROADMAP.md`](./ROADMAP.md) for current shard status and next steps.
 
 ## 2027-01-01
+- **`stage2-tu` (`cc`) PUBLISHED (`5/12` — first-try green):** run [`53101728978`](https://github.com/awesome-os/chromium-baseline/actions/runs/53101728978) (`success` in `1h28m23s`, commit `2fb1847`). Asset `tu-cc-45445dc8-160.0.8187.0.tar.zst` (`79,370,515 B` / `75.69 MiB`) published in `atomic-tu-45445dc8-160.0.8187.0` (`[15747/15747]`, `SOLINK ./libcc.so`). Zero retries needed.
 - **`stage2-tu` (`viz`) PUBLISHED (`4/12`):** run [`53089827500`](https://github.com/awesome-os/chromium-baseline/actions/runs/53089827500) (`success` in `1h55m52s`, commit `b3ed0cb`). Asset `tu-viz-45445dc8-160.0.8187.0.tar.zst` (`95,234,072 B` / `90.82 MiB`) published in `atomic-tu-45445dc8-160.0.8187.0` (`[18753/18753]`, full compositor service + `dav1d` x86_64 SIMD + Rust `symphonia` + `webnn` + `grit` + `input`). Key fixes: `gperf` (`c49e64e`), pinned `xnnpack`/companions from `DEPS` (`0b4e048`), `run-stage` timeout `240m` (`41ad1f0`, `56e5694`), real `nasm_assemble.gni` + `nasm` (`db74de0`, `00ea86d`), `libpulse-dev` + `libudev-dev` (`c1701fd`), exact `ChromeDevTools/devtools-frontend` `inspector_overlay/resources.grd` + 5s GRIT pre-check (`d5859bf`, `8473b4d`, `0f33b16`, `2f7ecb6`), and `libxshmfence-dev` (`b3ed0cb`).
 
 ## 2026-12-31
