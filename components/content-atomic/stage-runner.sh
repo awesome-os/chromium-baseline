@@ -317,10 +317,17 @@ EMPTY_GRD = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<grit latest_public_release="0" current_release="1">\n'
     '  <outputs/>\n'
-    '  <release seq="1">\n'
-    '    <includes/>\n'
-    '    <structures/>\n'
-    '  </release>\n'
+    '  <release seq="1"/>\n'
+    '</grit>\n'
+)
+INSPECTOR_GRD = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<grit latest_public_release="0" current_release="1">\n'
+    '  <outputs>\n'
+    '    <output filename="grit/inspector_overlay_resources_map.h" type="resource_map_header"/>\n'
+    '    <output filename="inspector_overlay_resources.pak" type="data_package"/>\n'
+    '  </outputs>\n'
+    '  <release seq="1"/>\n'
     '</grit>\n'
 )
 EMPTY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>\n'
@@ -328,7 +335,10 @@ for p in sys.argv[1:]:
     d = os.path.dirname(p)
     if d:
         os.makedirs(d, exist_ok=True)
-    if p.endswith(".grd") and (not os.path.exists(p) or os.path.getsize(p) == 0):
+    if p.endswith("inspector_overlay_resources.grd"):
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(INSPECTOR_GRD)
+    elif p.endswith(".grd") and (not os.path.exists(p) or os.path.getsize(p) == 0):
         with open(p, "w", encoding="utf-8") as f:
             f.write(EMPTY_GRD)
     elif p.endswith(".svg") and (not os.path.exists(p) or os.path.getsize(p) == 0):
@@ -853,6 +863,10 @@ sys.exit(1)
 PYEOF
     NINJA_STEPS="$(ninja -C out/atomic -n "${NINJA_TARGET#//}" | wc -l)"
     echo "NINJA_PREFLIGHT_OK shard=${SHARD_ID} steps=${NINJA_STEPS}"
+    if [ "$SHARD_ID" = "viz" ]; then
+      ninja -C out/atomic gen/third_party/blink/public/resources/inspector_overlay_resources.pak
+      echo "GRIT_INSPECTOR_SMOKE_OK"
+    fi
     ninja -C out/atomic "${NINJA_TARGET#//}"
 
     # 5. Pack & upload compiled TU objects to GitHub Release
