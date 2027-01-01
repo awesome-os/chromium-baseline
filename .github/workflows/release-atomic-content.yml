@@ -8,7 +8,7 @@ on:
         required: true
         default: 'linux-x64'
       stage:
-        description: 'Stage (plan | stage1-src | stage1b-deps | stage1c-mirror-deps | stage1d-toolchain | stage2-tu | stage3-link)'
+        description: 'Stage (plan | stage1-src | stage1b-deps | stage1c-mirror-deps | stage1d-toolchain | stage1e-graph-plan | stage2-tu | stage3-link)'
         required: true
         default: 'plan'
       shard:
@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.stage }}-${{ inputs.shard || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: '24'
       - name: Run stage-manifest & deps-parser DAG unit tests
-        run: node --test components/content-atomic/stage-manifest.test.mts components/content-atomic/deps-parser.test.mts
+        run: node --test components/content-atomic/stage-manifest.test.mts components/content-atomic/deps-parser.test.mts components/content-atomic/graph-planner.test.mts
       - name: Emit resumable GitHub Releases shard plan
         run: bash components/content-atomic/stage-runner.sh plan "${{ inputs.milestone }}" "${{ inputs.dry_run }}" "${{ inputs.shard }}" "${{ inputs.target_os }}"
 

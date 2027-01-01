@@ -163,8 +163,15 @@ case "$STAGE" in
     gh release upload "$TOOLCHAIN_TAG" /tmp/tc-out/* --clobber
     ;;
 
-  stage2-tu)
-    SHARD_ID="${SHARD:-mojo}"
+  stage2-tu|stage1e-graph-plan)
+    WORK_DIR="$PWD"
+    if [ "$STAGE" = "stage1e-graph-plan" ]; then
+      SHARD_ID="${SHARD:-content-browser}"
+      PLAN_MODE=plan
+    else
+      SHARD_ID="${SHARD:-mojo}"
+      PLAN_MODE=tu
+    fi
     GN_SHA8="$(sha256sum components/content-atomic/atomic-content.gn | cut -c1-8)"
     TU_TAG="atomic-tu-${GN_SHA8}-${SAFE_M}"
     TU_ASSET="tu-${SHARD_ID}-${GN_SHA8}-${SAFE_M}.tar.zst"
@@ -172,11 +179,14 @@ case "$STAGE" in
       import fs from "node:fs";
       const cfg = JSON.parse(fs.readFileSync("components/content-atomic/stage-shards.json", "utf8"));
       const s = cfg.shards.find(x => x.id === process.argv[1]);
-      if (!s) { console.error("Unknown shard:", process.argv[1]); process.exit(1); }
+      if (!s) {
+        if (process.argv[2] === "plan") { console.log("//content/browser"); process.exit(0); }
+        console.error("Unknown shard:", process.argv[1]); process.exit(1);
+      }
       console.log(s.ninjaTarget);
-    ' "$SHARD_ID")"
+    ' "$SHARD_ID" "$PLAN_MODE")"
 
-    if gh release view "$TU_TAG" >/dev/null 2>&1 && gh release view "$TU_TAG" --json assets --jq '.assets[].name' | grep -qx "$TU_ASSET"; then
+    if [ "$STAGE" = "stage2-tu" ] && gh release view "$TU_TAG" >/dev/null 2>&1 && gh release view "$TU_TAG" --json assets --jq '.assets[].name' | grep -qx "$TU_ASSET"; then
       echo "Already cached in ${TU_TAG}/${TU_ASSET} — skipping compile."
       exit 0
     fi
@@ -902,6 +912,17 @@ for attempt in range(1, 251):
 print("Exceeded 250 dead-stub iterations", file=sys.stderr)
 sys.exit(1)
 PYEOF
+    if [ "$STAGE" = "stage1e-graph-plan" ]; then
+      PLAN_TAG="atomic-plan-${GN_SHA8}-${SAFE_M}"
+      node "${WORK_DIR}/components/content-atomic/graph-planner.mts" \
+        /tmp/ch-src/out/atomic /tmp/ch-src "$NINJA_TARGET" /tmp/tu-out/atomic-build-plan.json "$MILESTONE"
+      (cd /tmp/tu-out && sha512sum atomic-build-plan.json > atomic-build-plan.sha512)
+      GH_REPO="${GITHUB_REPOSITORY:-awesome-os/chromium-baseline}"
+      gh release create "$PLAN_TAG" --repo "$GH_REPO" --title "Atomic Content Graph Plan (${PLAN_TAG})" \
+        --notes "Single-pass non-AST Ninja DAG wave plan and preflight audit for ${NINJA_TARGET}." || true
+      gh release upload "$PLAN_TAG" --repo "$GH_REPO" /tmp/tu-out/atomic-build-plan.json /tmp/tu-out/atomic-build-plan.sha512 --clobber
+      exit 0
+    fi
     NINJA_STEPS="$(ninja -C out/atomic -n "${NINJA_TARGET#//}" | wc -l)"
     echo "NINJA_PREFLIGHT_OK shard=${SHARD_ID} steps=${NINJA_STEPS}"
     if [ "$SHARD_ID" = "viz" ]; then
