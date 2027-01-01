@@ -954,11 +954,29 @@ PYEOF
 
     # 5. Pack & upload compiled TU objects to GitHub Release
     find out/atomic/obj -name '*.o' -print0 | tar --null -T - -cf - | zstd -T0 -3 -o "/tmp/tu-out/${TU_ASSET}"
-    (cd /tmp/tu-out && sha512sum "$TU_ASSET" > SHA512SUMS.txt)
+    (cd /tmp/tu-out && sha512sum "$TU_ASSET" > "${TU_ASSET}.sha512")
     GH_REPO="${GITHUB_REPOSITORY:-awesome-os/chromium-baseline}"
-    gh release create "$TU_TAG" --repo "$GH_REPO" --title "Atomic Content TU Shards (${TU_TAG})" \
-      --notes "Compiled Ninja .o shards for atomic content layer." || true
-    gh release upload "$TU_TAG" --repo "$GH_REPO" "/tmp/tu-out/${TU_ASSET}" /tmp/tu-out/SHA512SUMS.txt --clobber
+    if ! gh release view "$TU_TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+      gh release create "$TU_TAG" --repo "$GH_REPO" --title "Atomic Content TU Shards (${TU_TAG})" \
+        --notes "Compiled Ninja .o shards for atomic content layer." || true
+    fi
+    upload_with_retry() {
+      local file="$1"
+      local attempt=1
+      local delay=5
+      while [ "$attempt" -le 5 ]; do
+        if gh release upload "$TU_TAG" --repo "$GH_REPO" "$file" --clobber; then
+          return 0
+        fi
+        echo "WARN: upload failed for ${file} (attempt ${attempt}/5), retrying in ${delay}s..." >&2
+        sleep "$delay"
+        attempt=$((attempt + 1))
+        delay=$((delay * 2))
+      done
+      return 1
+    }
+    upload_with_retry "/tmp/tu-out/${TU_ASSET}"
+    upload_with_retry "/tmp/tu-out/${TU_ASSET}.sha512"
     ;;
 
   stage3-link|stage4-link)
