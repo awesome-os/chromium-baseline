@@ -166,3 +166,69 @@ test("missing inputs under dropped upstreams are tagged with their B8G replaceme
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("reachable closure excludes unreachable test-only component while full-graph audit still sees it", () => {
+  const { root, outDir } = makeGraph();
+  try {
+    write(
+      root,
+      "out/atomic/build.ninja",
+      [
+        "rule cxx",
+        "  command = cc",
+        "subninja obj/base.ninja",
+        "subninja obj/net.ninja",
+        "subninja obj/content.ninja",
+        "subninja obj/test_only.ninja",
+        "",
+      ].join("\n"),
+    );
+    write(
+      root,
+      "out/atomic/obj/test_only.ninja",
+      [
+        "build obj/test_only/t.o: cxx ../../test_only/missing_test.cc",
+        "build ./libtest_only.so libtest_only.so.TOC: solink obj/test_only/t.o | ./libbase.so.TOC",
+        "  solibs = ./libbase.so",
+        "",
+      ].join("\n"),
+    );
+
+    const plan = planNinjaGraph({
+      outDir,
+      srcDir: root,
+      rootTarget: "//content/browser",
+      closureRoots: ["libcontent.so"],
+      libDirs: [join(root, "libs")],
+      tools: [],
+    });
+
+    // Full-graph audit still sees both missing inputs and all 4 components.
+    assert.equal(plan.components.length, 4);
+    assert.equal(plan.stats.overlapCount, 0);
+    assert.equal(plan.audit.missingInputs.count, 2);
+    assert.ok(plan.audit.missingInputs.groups.some((g) => g.samples.some((s) => s.endsWith("test_only/missing_test.cc"))));
+
+    // Reachable closure from libcontent.so excludes libtest_only.so and its missing input.
+    // Reachable edges: 3 solinks (base, net, content) + 1 alink (libnetcore.a) + 5 cxx (.o) = 9.
+    assert.equal(plan.stats.closureEdges, 9);
+    assert.equal(plan.stats.closureComponents, 3);
+    assert.equal(plan.stats.closureObjects, 5);
+    assert.equal(plan.stats.closureMissingInputs, 1);
+
+    // Default closureRoots derived from rootTarget ("//content/browser") matches libcontent.so as well.
+    const defaultPlan = planNinjaGraph({
+      outDir,
+      srcDir: root,
+      rootTarget: "//content/browser",
+      libDirs: [join(root, "libs")],
+      tools: [],
+    });
+    assert.equal(defaultPlan.stats.closureEdges, 9);
+    assert.equal(defaultPlan.stats.closureComponents, 3);
+    assert.equal(defaultPlan.stats.closureObjects, 5);
+    assert.equal(defaultPlan.stats.closureMissingInputs, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

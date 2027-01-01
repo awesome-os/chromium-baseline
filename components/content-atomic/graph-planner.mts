@@ -23,6 +23,7 @@ export interface PlanOptions {
   tools?: string[];
   pathDirs?: string[];
   b8gReplacementsPath?: string;
+  closureRoots?: string[];
 }
 
 export interface MissingInputGroup {
@@ -72,6 +73,10 @@ export interface GraphPlan {
     overlapCount: number;
     cycleCount: number;
     unknownSoDeps: number;
+    closureEdges?: number;
+    closureObjects?: number;
+    closureComponents?: number;
+    closureMissingInputs?: number;
   };
   audit: {
     missingInputs: { count: number; groups: MissingInputGroup[] };
@@ -224,6 +229,100 @@ function loadB8gReplacements(path: string): B8gReplacement[] {
 
 function stripUp(p: string): string {
   return p.replace(/^(\.\.\/)+/, "");
+}
+
+function matchOutput(output: string, pattern: string): boolean {
+  const clean = norm(pattern.replace(/^\/\//, ""));
+  if (!clean) return false;
+  if (output === clean || posix.basename(output) === clean) return true;
+  if (output.startsWith(clean + "/") || output.startsWith(clean + ".")) return true;
+  if (output.startsWith("obj/" + clean + "/") || output.startsWith("obj/" + clean + ".")) return true;
+  return false;
+}
+
+function findClosureRootEdges(edges: Edge[], rootTarget: string, closureRoots?: string[]): Edge[] {
+  const matched = new Set<Edge>();
+  if (closureRoots && closureRoots.length > 0) {
+    for (const e of edges) {
+      if (e.outputs.some((o) => closureRoots.some((r) => matchOutput(o, r)))) {
+        matched.add(e);
+      }
+    }
+    return [...matched];
+  }
+
+  const stripped = rootTarget.replace(/^\/\//, "").split(":")[0] ?? "";
+  if (!stripped) return [];
+  for (const e of edges) {
+    if (e.outputs.some((o) => matchOutput(o, stripped))) {
+      matched.add(e);
+    }
+  }
+  if (matched.size > 0) return [...matched];
+
+  const topPkg = stripped.split("/")[0];
+  if (topPkg) {
+    const soName = `lib${topPkg}.so`;
+    for (const e of edges) {
+      if (e.rule.includes("solink") && e.outputs.some((o) => o === soName || posix.basename(o) === soName)) {
+        matched.add(e);
+      }
+    }
+  }
+  return [...matched];
+}
+
+function computeClosure(
+  edges: Edge[],
+  producedBy: Map<string, Edge>,
+  missingSet: Set<string>,
+  rootTarget: string,
+  closureRoots?: string[],
+): {
+  closureEdges: number;
+  closureObjects: number;
+  closureComponents: number;
+  closureMissingInputs: number;
+} | null {
+  const rootEdges = findClosureRootEdges(edges, rootTarget, closureRoots);
+  if (rootEdges.length === 0) return null;
+
+  const visitedEdges = new Set<Edge>(rootEdges);
+  const visitedPaths = new Set<string>();
+  const queue: Edge[] = [...rootEdges];
+  while (queue.length > 0) {
+    const e = queue.pop() as Edge;
+    const solibs = e.vars["solibs"] ? tokens(e.vars["solibs"]).map(norm) : [];
+    for (const p of [...e.inputs, ...e.implicit, ...e.orderOnly, ...solibs]) {
+      if (visitedPaths.has(p)) continue;
+      visitedPaths.add(p);
+      const producer = producedBy.get(p);
+      if (producer && !visitedEdges.has(producer)) {
+        visitedEdges.add(producer);
+        queue.push(producer);
+      }
+    }
+  }
+
+  const closureObjs = new Set<string>();
+  const closureComps = new Set<string>();
+  const closureMissing = new Set<string>();
+  for (const e of visitedEdges) {
+    for (const o of e.outputs) {
+      if (o.endsWith(".o")) closureObjs.add(o);
+      if (e.rule.includes("solink") && o.endsWith(".so")) closureComps.add(o);
+    }
+    for (const p of [...e.inputs, ...e.implicit]) {
+      if (missingSet.has(p)) closureMissing.add(p);
+    }
+  }
+
+  return {
+    closureEdges: visitedEdges.size,
+    closureObjects: closureObjs.size,
+    closureComponents: closureComps.size,
+    closureMissingInputs: closureMissing.size,
+  };
 }
 
 function tagReplacement(g: MissingInputGroup, reps: B8gReplacement[]): string | undefined {
@@ -460,6 +559,8 @@ export function planNinjaGraph(opts: PlanOptions): GraphPlan {
   const allObjects = new Set<string>();
   for (const e of edges) for (const o of e.outputs) if (o.endsWith(".o")) allObjects.add(o);
 
+  const closure = computeClosure(edges, producedBy, new Set(missing), opts.rootTarget, opts.closureRoots);
+
   return {
     schema: "awesome-os/atomic-build-plan/v1",
     rootTarget: opts.rootTarget,
@@ -476,6 +577,7 @@ export function planNinjaGraph(opts: PlanOptions): GraphPlan {
       overlapCount,
       cycleCount,
       unknownSoDeps,
+      ...(closure ?? {}),
     },
     audit: {
       missingInputs: { count: missing.length, groups },
@@ -497,6 +599,12 @@ function summarize(plan: GraphPlan): string {
     `edges=${plan.edges} ninjaFiles=${plan.ninjaFiles} unowned=${plan.stats.unownedObjects} ` +
       `shared=${plan.stats.sharedObjects} cycles=${plan.stats.cycleCount}`,
   );
+  if (plan.stats.closureEdges !== undefined) {
+    lines.push(
+      `closure: edges=${plan.stats.closureEdges} components=${plan.stats.closureComponents ?? 0} ` +
+        `objects=${plan.stats.closureObjects ?? 0} missingInputs=${plan.stats.closureMissingInputs ?? 0}`,
+    );
+  }
   lines.push("wave  components  objects  buckets");
   for (const w of plan.waves) {
     lines.push(`${String(w.wave).padStart(4)}  ${String(w.components).padStart(10)}  ${String(w.objects).padStart(7)}  ${String(w.buckets).padStart(7)}`);
