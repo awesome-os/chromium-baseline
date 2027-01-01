@@ -16,7 +16,7 @@ Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issu
 | `stage1c` DEPS Mirror | ✅ Done | Release `atomic-deps-160.0.8187.0` (`144` assets; pinned `wuffs` fetched directly in `stage-runner.sh`) |
 | `stage1d` Pinned Toolchain | ✅ Done | Release `atomic-toolchain-160.0.8187.0` (`clang` `102 MB` + `rust` incl. Crubit `412 MB`) + 5 pinned LLVM sources |
 | `gn gen` | ✅ Done | `GN_GEN_OK` (~100k target resolutions cleared) |
-| `stage2-tu` (12 shards) | 🟡 In Progress (`3/12`) | Published in `atomic-tu-45445dc8-160.0.8187.0` |
+| `stage2-tu` (12 shards) | 🟡 In Progress (`4/12`) | Published in `atomic-tu-45445dc8-160.0.8187.0` |
 | `stage3-link` | ⏳ Pending | Link `libsectium_content.so` from published TU shards |
 
 ---
@@ -28,8 +28,8 @@ Tracked live in [`awesome-os/infra#26`](https://github.com/awesome-os/infra/issu
 | 1 | `mojo` | `//mojo/public/cpp/bindings` | — | ✅ Published (`12.60 MiB` zstd, `[3038/3038]`) |
 | 2 | `base-net` | `//net` | `mojo` | ✅ Published (`22.39 MiB` zstd, `[4182/4182]`) |
 | 3 | `gpu-ipc` | `//gpu/ipc/service` | `mojo` | ✅ Published (`52.92 MiB` zstd, `[10255/10255]`) |
-| 4 | `viz` | `//components/viz/service` | `gpu-ipc` | 🟡 Running |
-| 5 | `cc` | `//cc` | `viz` | ⏳ Pending |
+| 4 | `viz` | `//components/viz/service` | `gpu-ipc` | ✅ Published (`90.82 MiB` zstd, `[18753/18753]`) |
+| 5 | `cc` | `//cc` | `viz` | 🟡 Running |
 | 6 | `blink-platform` | `//third_party/blink/renderer/platform` | `mojo`, `cc` | ⏳ Pending |
 | 7 | `blink-core-01` | `//third_party/blink/renderer/core:dom` | `blink-platform` | ⏳ Pending |
 | 8 | `blink-core-02` | `//third_party/blink/renderer/core:css` | `blink-platform` | ⏳ Pending |
