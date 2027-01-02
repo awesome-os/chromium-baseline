@@ -24,8 +24,8 @@
     { "id": "blink-core-01",  "stage": 2, "ninjaTarget": "//third_party/blink/renderer/core:all_generators","dependsOn": ["blink-platform"],               "timeoutMinutes": 40 },
     { "id": "blink-core-02",  "stage": 2, "ninjaTarget": "//third_party/blink/renderer/core:core_hot",     "dependsOn": ["blink-platform"],               "timeoutMinutes": 120 },
     { "id": "blink-core-03",  "stage": 2, "ninjaTarget": "//third_party/blink/renderer/core",    "dependsOn": ["blink-core-01", "blink-core-02"],"timeoutMinutes": 45 },
-    { "id": "blink-modules",  "stage": 2, "ninjaTarget": "//third_party/blink/renderer/modules", "dependsOn": ["blink-core-03"],                "timeoutMinutes": 45 },
-    { "id": "content-01",     "stage": 2, "ninjaTarget": "//content/common",                     "dependsOn": ["base-net", "blink-modules"],    "timeoutMinutes": 35 },
-    { "id": "content-02",     "stage": 2, "ninjaTarget": "//content/browser",                    "dependsOn": ["content-01"],                   "timeoutMinutes": 45 }
+    { "id": "blink-modules",  "stage": 2, "ninjaTarget": "//third_party/blink/renderer/modules", "dependsOn": ["blink-core-03"],                "timeoutMinutes": 350 },
+    { "id": "content-01",     "stage": 2, "ninjaTarget": "//content/common",                     "dependsOn": ["base-net", "blink-modules"],    "timeoutMinutes": 350 },
+    { "id": "content-02",     "stage": 2, "ninjaTarget": "//content/browser",                    "dependsOn": ["content-01"],                   "timeoutMinutes": 350 }
   ]
 }
