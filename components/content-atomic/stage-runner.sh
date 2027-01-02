@@ -383,7 +383,7 @@ group("devtools_frontend_resources") {
   public_deps = [ ":generate_devtools_grd", ":generate_devtools_inspector_overlay_resources" ]
 }
 action("generate_devtools_grd") {
-  script = "//build/atomic_touch.py"
+  script = "//build/atomic_write_devtools_grd.py"
   outputs = [ "$target_gen_dir/front_end/devtools_resources.grd" ]
   args = [ rebase_path("$target_gen_dir/front_end/devtools_resources.grd", root_build_dir) ]
 }
@@ -970,12 +970,40 @@ EOF
       echo "GPU_HOST_IMPL_SMOKE_OK"
     fi
     if [ "$SHARD_ID" = "content-02" ]; then
-      mkdir -p /tmp/ch-src/out/atomic/gen/content/browser/tracing
+      mkdir -p /tmp/ch-src/build /tmp/ch-src/out/atomic/gen/content/browser/tracing /tmp/ch-src/out/atomic/gen/third_party/devtools-frontend/src/front_end
       test -f /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.html || \
         printf '<!doctype html><title>b8g-telemetry</title>\n' > /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.html
       test -f /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.js || \
         printf '// stubbed for atomic build (b8g_telemetry replacement)\n' > /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.js
       echo "TRACING_STUB_OK"
+      cat > /tmp/ch-src/build/atomic_write_devtools_grd.py <<'PYEOF'
+import os, sys
+out = sys.argv[1]
+d = os.path.dirname(out)
+os.makedirs(d, exist_ok=True)
+with open(os.path.join(d, "devtools_b8g_stub.html"), "w") as f:
+    f.write("<!doctype html><title>b8g-devtools</title>\n")
+with open(out, "w") as f:
+    f.write("""<?xml version="1.0" encoding="UTF-8"?>
+<grit latest_public_release="0" current_release="1">
+  <outputs>
+    <output filename="grit/devtools_resources.h" type="rc_header">
+      <emit emit_type='prepend'></emit>
+    </output>
+    <output filename="grit/devtools_resources_map.cc" type="resource_file_map_source" />
+    <output filename="grit/devtools_resources_map.h" type="resource_map_header" />
+    <output filename="devtools_resources.pak" type="data_package" />
+  </outputs>
+  <release seq="1">
+    <includes>
+      <include name="IDR_DEVTOOLS_B8G_STUB" file="devtools_b8g_stub.html" type="BINDATA" />
+    </includes>
+  </release>
+</grit>
+""")
+PYEOF
+      ninja -C out/atomic gen/content/browser/devtools/devtools_resources.pak
+      echo "DEVTOOLS_GRIT_SMOKE_OK"
     fi
     if [ "$SHARD_ID" = "blink-platform" ]; then
       ninja -C out/atomic gen/v8/metagen/instance-types.h
