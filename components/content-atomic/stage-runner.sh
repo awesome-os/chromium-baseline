@@ -943,6 +943,21 @@ PYEOF
       rm -rf /tmp/cr-const
     fi
     test -f /tmp/ch-src/chromeos/constants/chromeos_features.h && echo "CHROMEOS_CONSTANTS_OK"
+    if [ ! -f /tmp/ch-src/out/atomic/gen/gpu/webgpu/dawn_commit_hash.h ]; then
+      DAWN_SHA="$(git -C /tmp/ch-src/third_party/dawn rev-parse HEAD 2>/dev/null || echo '0000000000000000000000000000000000000000')"
+      mkdir -p /tmp/ch-src/out/atomic/gen/gpu/webgpu
+      cat > /tmp/ch-src/out/atomic/gen/gpu/webgpu/dawn_commit_hash.h <<EOF
+#ifndef GPU_WEBGPU_DAWN_COMMIT_HASH_H_
+#define GPU_WEBGPU_DAWN_COMMIT_HASH_H_
+#define DAWN_COMMIT_HASH "${DAWN_SHA}"
+#endif  // GPU_WEBGPU_DAWN_COMMIT_HASH_H_
+EOF
+      echo "DAWN_COMMIT_HASH_OK sha=${DAWN_SHA}"
+    fi
+    if [ "$SHARD_ID" = "blink-core-03" ]; then
+      ninja -C out/atomic obj/components/viz/host/host/gpu_host_impl.o
+      echo "GPU_HOST_IMPL_SMOKE_OK"
+    fi
     if [ "$SHARD_ID" = "blink-platform" ]; then
       ninja -C out/atomic gen/v8/metagen/instance-types.h
       echo "V8_METAGEN_SMOKE_OK"
