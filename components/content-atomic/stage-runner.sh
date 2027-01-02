@@ -969,6 +969,14 @@ EOF
       ninja -C out/atomic obj/components/viz/host/host/gpu_host_impl.o
       echo "GPU_HOST_IMPL_SMOKE_OK"
     fi
+    if [ "$SHARD_ID" = "content-02" ]; then
+      mkdir -p /tmp/ch-src/out/atomic/gen/content/browser/tracing
+      test -f /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.html || \
+        printf '<!doctype html><title>b8g-telemetry</title>\n' > /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.html
+      test -f /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.js || \
+        printf '// stubbed for atomic build (b8g_telemetry replacement)\n' > /tmp/ch-src/out/atomic/gen/content/browser/tracing/about_tracing.js
+      echo "TRACING_STUB_OK"
+    fi
     if [ "$SHARD_ID" = "blink-platform" ]; then
       ninja -C out/atomic gen/v8/metagen/instance-types.h
       echo "V8_METAGEN_SMOKE_OK"
