@@ -954,6 +954,17 @@ PYEOF
 EOF
       echo "DAWN_COMMIT_HASH_OK sha=${DAWN_SHA}"
     fi
+    if [ ! -f /tmp/ch-src/out/atomic/gen/skia/ext/skia_commit_hash.h ]; then
+      SKIA_SHA="$(git -C /tmp/ch-src/third_party/skia rev-parse HEAD 2>/dev/null || echo '0000000000000000000000000000000000000000')"
+      mkdir -p /tmp/ch-src/out/atomic/gen/skia/ext
+      cat > /tmp/ch-src/out/atomic/gen/skia/ext/skia_commit_hash.h <<EOF
+#ifndef SKIA_EXT_SKIA_COMMIT_HASH_H_
+#define SKIA_EXT_SKIA_COMMIT_HASH_H_
+#define SKIA_COMMIT_HASH "${SKIA_SHA}"
+#endif  // SKIA_EXT_SKIA_COMMIT_HASH_H_
+EOF
+      echo "SKIA_COMMIT_HASH_OK sha=${SKIA_SHA}"
+    fi
     if [ "$SHARD_ID" = "blink-core-03" ]; then
       ninja -C out/atomic obj/components/viz/host/host/gpu_host_impl.o
       echo "GPU_HOST_IMPL_SMOKE_OK"
